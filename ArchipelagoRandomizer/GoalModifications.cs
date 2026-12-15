@@ -90,6 +90,31 @@ internal class GoalModifications : MonoBehaviour
     internal bool IsTrueEndingGoal() => GoalEndings().Contains(Ending.TrueEnding);
     internal bool IsGreenTabletGoal() => GoalEndings().Contains(Ending.GreenTablet);
 
+    /// <summary>
+    /// This ending is the one that completes the goal (so its ending cutscenes and credits should play). False when
+    /// it doesn't count for the goal, when more goals are still needed after it, or when the goal was already done.
+    /// </summary>
+    internal bool EndingFinishesGoal(Ending ending)
+    {
+        if (!GoalEndings().Contains(ending))
+        {
+            return false;
+        }
+        if (!NeedsSeveralEndings())
+        {
+            return true;
+        }
+        GameSave save = GameSave.GetSaveData();
+        if (save == null)
+        {
+            return true;
+        }
+        // The ending itself may already be recorded (the Lord of Doors is recorded when his last phase starts)
+        int doneOthers = GoalEndings().Count(e => e != ending && save.IsKeyUnlocked($"AP_Ending-{e}"));
+        int needed = RequiredCount();
+        return doneOthers < needed && doneOthers + 1 >= needed;
+    }
+
     internal enum Ending
     {
         LordOfDoors,
@@ -115,6 +140,13 @@ internal class GoalModifications : MonoBehaviour
     };
 
     private static string ReachedKey(Ending ending) => $"AP_Reached-{ending}";
+
+    /// <summary>For the trackers: this goal was reached in this save (recorded whether or not it counts for the goal)</summary>
+    internal static bool IsReached(Ending ending) => GameSave.GetSaveData()?.IsKeyUnlocked(ReachedKey(ending)) ?? false;
+
+    /// <summary>For the trackers: the goals that count, and how many of them are needed</summary>
+    internal System.Collections.Generic.IReadOnlyCollection<Ending> CountingEndings => GoalEndings();
+    internal int Needed => RequiredCount();
 
     // ---------------------------------------------------------------- collection goals
     /// <summary>Holy Bird / Lorekeeper / Truthseeker: the locations to check, and endings standing in for locations that became goal events</summary>
@@ -203,7 +235,7 @@ internal class GoalModifications : MonoBehaviour
     }
 
     /// <summary>
-    /// One of the endings was reached. With the All goal the endings are recorded in the save and the goal is sent
+    /// One of the goals was reached. When several are needed (All, or Custom with a count) they are recorded in the save and the goal is sent
     /// once all three are done; otherwise any reached ending that counts completes the goal.
     /// </summary>
     internal static void ReachEnding(Ending ending)
@@ -238,7 +270,7 @@ internal class GoalModifications : MonoBehaviour
     }
 
     /// <summary>
-    /// All goal: sends completion if all three endings are recorded (also on load, for endings reached while
+    /// Several goals needed: sends completion once enough are recorded (also on load, for goals reached while
     /// disconnected) and otherwise says which are left.
     /// </summary>
     internal static void CheckAllEndings(bool announce)
@@ -282,11 +314,11 @@ internal class GoalModifications : MonoBehaviour
     // The Lost Cemetery's crow cutscenes go by the highest story key you have: ... the Death's Door opening, ...
     // c_loddead, credits_done, truth_expo (set by the True Ending's TruthExpo scene), truth_done. In the normal game
     // the True Ending comes after the Lord of Doors, so with truth_expo set the door to the Grey Crow never shows.
-    // With the All goal the True Ending can come first, so these keys are held back until the Lord of Doors is beaten.
+    // When both count for the goal, the True Ending can come first, so these keys are held back until the Lord of Doors is beaten.
     private static readonly string[] TruthKeys = ["truth_expo", "truth_done"];
     private static string HeldKey(string key) => $"AP_Held-{key}";
 
-    /// <summary>All goal, Lord of Doors not beaten yet: take the True Ending's story keys away for now</summary>
+    /// <summary>Lord of Doors and True Ending both count, Lord of Doors not beaten yet: take the True Ending's story keys away for now</summary>
     internal static void HoldTruthKeys()
     {
         // Only matters when the Lord of Doors still has to be beaten after the True Ending
@@ -306,7 +338,7 @@ internal class GoalModifications : MonoBehaviour
             {
                 save.SetKeyState(key, false, false);
                 save.SetKeyState(HeldKey(key), true, false);
-                Logger.Log($"All goal: holding back {key} until the Lord of Doors is beaten, so the Grey Crow's door can open");
+                Logger.Log($"Goal: holding back {key} until the Lord of Doors is beaten, so the Grey Crow's door can open");
             }
         }
     }

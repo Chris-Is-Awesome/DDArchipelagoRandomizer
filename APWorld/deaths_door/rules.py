@@ -1,4 +1,4 @@
-from .rule_builder_overrides import HAS_BOW, HAS_FIRE_OR_BOW, HAS_RANGED_HIT
+from .rule_builder_overrides import HAS_BOW, HAS_POT_PUZZLE_BREAKER, HAS_FIRE_OR_BOW, HAS_RANGED_HIT
 import dataclasses
 from .features import KeyDoor
 from typing import TYPE_CHECKING
@@ -73,6 +73,7 @@ deaths_door_location_rules: dict[L, Rule["DeathsDoorWorld"] | None] = {
     L.MAGIC_SHRINE_LOCKSTONE_SECRET_WEST: Has(I.LEVER_LOCKSTONE_SHRINE),
     # Switches hit with an arrow, Fire or a Bomb, and the Hookshot over the gaps (Olaf)
     L.HEART_SHRINE_CAMP_ICE_SKATING: Has(I.HOOKSHOT) & HAS_RANGED_HIT,
+    L.HEART_SHRINE_FURNACE_CART_PUZZLE: HAS_RANGED_HIT,  # Fire, Bomb or the bow to hit the cart over (Olaf)
     L.LEVER_LOCKSTONE_HOOKSHOT_PUZZLE: Has(I.HOOKSHOT) & HAS_RANGED_HIT,
     L.MAGIC_SHRINE_RUINS_HOOKSHOT_ARENA: Has(I.HOOKSHOT),
     L.HEART_SHRINE_DUNGEON_WATER_ARENA: HasAll(I.BOMB, I.FIRE),
@@ -122,7 +123,7 @@ deaths_door_location_rules: dict[L, Rule["DeathsDoorWorld"] | None] = {
     L.SEED_GARDEN_OF_JOY: Has(I.LEVER_GARDEN_OF_JOY) | HAS_FIRE_OR_BOW,
     L.LEVER_GARDEN_OF_JOY: Has(I.LEVER_GARDEN_OF_JOY) | HAS_FIRE_OR_BOW,
     # The pot puzzle into the Garden of Love is close to impossible without arrows (Olaf)
-    L.RUSTY_GARDEN_TROWEL: HAS_BOW,
+    L.RUSTY_GARDEN_TROWEL: HAS_POT_PUZZLE_BREAKER,
     # The Frog King destroys the platforms faster than he can be killed without arrows to reset them (Olaf)
     L.FROG_KING: HAS_BOW,
     L.GIANT_ARROWHEAD: HAS_BOW,
@@ -147,7 +148,9 @@ deaths_door_location_rules: dict[L, Rule["DeathsDoorWorld"] | None] = {
     | True_(options=[OptionFilter(GeometryExploits, 1)])
     | Has(E.OOL),
     L.SEED_FORTRESS_WATCHTOWER: Has(I.LEVER_FORTRESS_WATCHTOWER_UPPER),
-    L.SEED_FORTRESS_BRIDGE: HasAny(I.BOMB, I.HOOKSHOT),
+    L.SEED_FORTRESS_BRIDGE: HasAny(I.BOMB, I.HOOKSHOT) & HAS_BOW,  # the bridge area's switches need arrows (Olaf)
+    L.LEVER_FORTRESS_BRIDGE: HAS_BOW,
+    L.LEVER_FORTRESS_NORTH_WEST: HAS_BOW,
     L.SOUL_ORB_FORTRESS_BOMB: Has(I.BOMB),
     L.SOUL_ORB_GARDEN_OF_LIFE_HOOKSHOT_LOOP: Has(I.HOOKSHOT),
     L.SOUL_ORB_GARDEN_OF_LOVE_BOMB_WALLS: Has(I.BOMB),
@@ -166,7 +169,7 @@ deaths_door_location_rules: dict[L, Rule["DeathsDoorWorld"] | None] = {
     L.SOUL_ORB_FIRE_SECRET: Has(I.FIRE),
     L.YELLOW_ANCIENT_TABLET_OF_KNOWLEDGE: Has(E.ACCESS_TO_NIGHT),
     L.RUINS_OWL: Has(E.ACCESS_TO_NIGHT),
-    L.GREEN_ANCIENT_TABLET_OF_KNOWLEDGE: HasPlantedEnoughLifeSeeds() & HAS_BOW,
+    L.GREEN_ANCIENT_TABLET_OF_KNOWLEDGE: HasPlantedEnoughLifeSeeds() & HAS_POT_PUZZLE_BREAKER,
     L.ESTATE_OWL: Has(E.ACCESS_TO_NIGHT),
     L.CYAN_ANCIENT_TABLET_OF_KNOWLEDGE: Has(E.ACCESS_TO_NIGHT)
     & CanReachRegion(R.LOST_CEMETERY_CENTRAL)

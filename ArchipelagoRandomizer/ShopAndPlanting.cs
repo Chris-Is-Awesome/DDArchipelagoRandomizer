@@ -57,6 +57,19 @@ internal static class ShopAndPlanting
 	private static Dictionary<string, List<int>> shopPrices = new();
 	private static List<int> plantingThresholds = new();
 
+	/// <summary>For the trackers: the next planting check after this many planted, or -1 when there is none</summary>
+	internal static int NextPlantingThreshold(int planted)
+	{
+		foreach (int threshold in plantingThresholds)
+		{
+			if (threshold > planted)
+			{
+				return threshold;
+			}
+		}
+		return -1;
+	}
+
 	// Which stat the game is currently asking a price for (set around the game's own cost lookups)
 	private static string costContextStat;
 

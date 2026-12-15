@@ -30,6 +30,7 @@ vanilla_location_lookup: dict[L: I | E] = {
     L.INK_COVERED_TEDDY_BEAR: I.INK_COVERED_TEDDY_BEAR,
     L.MAGICAL_FOREST_HORN: I.MAGICAL_FOREST_HORN,
     L.MYSTERIOUS_LOCKET: I.MYSTERIOUS_LOCKET,
+    L.OLD_PHOTOGRAPH: I.OLD_PHOTOGRAPH,  # shows the randomized pot puzzle
     L.RUSTY_BELLTOWER_KEY: I.SOULS, ## Place 100 Soul Orbs at Rusty Belltower Key Location so that ItemChanger registers that we have randomized the key
     L.LEVER_BOMB_EXIT: I.LEVER_BOMB_EXIT,
     L.LEVER_CEMETERY_SEWER: I.LEVER_CEMETERY_SEWER,

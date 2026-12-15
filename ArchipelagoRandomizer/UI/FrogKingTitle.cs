@@ -25,7 +25,8 @@ internal class FrogKingTitle : CustomUI
 	/// <summary>Letters per second while the title is written out</summary>
 	private const float lettersPerSecond = 90f;
 	/// <summary>How long the finished title stays before fading</summary>
-	private const float holdTime = 3f;
+	/// <summary>How long the trap stays on screen in all, from the first title to fully gone</summary>
+	private const float TrapDuration = 45f;
 	private const float shakeWhileWriting = 6f;
 	private const float shakeWhenDone = 2f;
 
@@ -58,8 +59,9 @@ internal class FrogKingTitle : CustomUI
 		bool wanted = Archipelago.Instance.apConfig.TrapLinkEnabled
 			|| !Archipelago.Instance.TryGetSlotData("frog_king_title_trap", out object value)
 			|| System.Convert.ToBoolean(value);
-		if (!wanted)
+		if (!wanted || Preloader.HasCachedObject(CachedName))
 		{
+			// Not needed, or already cached earlier in this game session
 			return;
 		}
 		Preloader.Instance.AddObjectToCacheList(IntroScene, () =>
@@ -105,6 +107,7 @@ internal class FrogKingTitle : CustomUI
 
 	private static IEnumerator RunGameIntro(GameObject intro)
 	{
+		float started = Time.unscaledTime;
 		Canvas canvas = intro.GetComponent<Canvas>();
 		if (canvas != null)
 		{
@@ -180,7 +183,8 @@ internal class FrogKingTitle : CustomUI
 			yield return Slide(lowerLines, lowerTarget - 150f, lowerTarget, 0.35f);
 			Slam(intro);
 		}
-		yield return new WaitForSecondsRealtime(5f);
+		// Stays up until a second before the trap's time is over, then fades out by itself
+		yield return new WaitForSecondsRealtime(Mathf.Max(0f, TrapDuration - 1f - (Time.unscaledTime - started)));
 
 		// Then it goes away by itself
 		for (float t = 0; t < 1f && intro != null; t += Time.unscaledDeltaTime)
@@ -306,7 +310,8 @@ internal class FrogKingTitle : CustomUI
 			yield return null;
 		}
 		shaker.intensity = shakeWhenDone;
-		yield return new WaitForSecondsRealtime(holdTime);
+		// Held until the fade out ends the trap at TrapDuration
+		yield return new WaitForSecondsRealtime(Mathf.Max(0f, TrapDuration - FadeDuration - (Time.unscaledTime - start)));
 		shaker.intensity = 0;
 		Hide();
 		running = null;

@@ -1,3 +1,4 @@
+using HarmonyLib;
 using MagicUI.Core;
 using MagicUI.Elements;
 using UnityEngine;
@@ -72,5 +73,53 @@ internal class TrackerPanel(string name, bool isHint) : CustomUI
 			Padding = isHint ? new Padding(0) : new Padding(40, 30),
 		};
 		rootPanel.Child = textObj;
+		if (!isHint)
+		{
+			AddBackdrop();
+		}
 	}
+
+	/// <summary>
+	/// The border sprite's middle is see-through, so the pause menu behind showed through the text. The panel's own
+	/// background image becomes a solid dark rectangle, and the border is drawn again on top of it as a child.
+	/// </summary>
+	private void AddBackdrop()
+	{
+		try
+		{
+			// Panel.backgroundObj is MagicUI's Image element; its GameObject has the Unity Image that draws the border
+			MagicUI.Elements.Image element = AccessTools.Field(typeof(Panel), "backgroundObj")?.GetValue(rootPanel) as MagicUI.Elements.Image;
+			UnityEngine.UI.Image background = element?.GameObject != null ? element.GameObject.GetComponent<UnityEngine.UI.Image>() : null;
+			if (element == null || background == null)
+			{
+				Logger.LogError("Tracker panel: no background image to make solid");
+				return;
+			}
+			Sprite borderSprite = background.sprite;
+			UnityEngine.UI.Image.Type borderType = background.type;
+			// Set through MagicUI so a later layout pass doesn't put the border sprite back
+			Texture2D white = Texture2D.whiteTexture;
+			element.Sprite = Sprite.Create(white, new Rect(0, 0, white.width, white.height), new Vector2(0.5f, 0.5f));
+			element.Tint = new Color(0.04f, 0.04f, 0.05f, 1f);
+
+			GameObject border = new($"{Name}_Border", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+			border.layer = background.gameObject.layer;
+			border.transform.SetParent(background.transform, false);
+			border.transform.SetAsFirstSibling();
+			RectTransform rect = border.GetComponent<RectTransform>();
+			rect.anchorMin = Vector2.zero;
+			rect.anchorMax = Vector2.one;
+			rect.offsetMin = Vector2.zero;
+			rect.offsetMax = Vector2.zero;
+			UnityEngine.UI.Image image = border.GetComponent<UnityEngine.UI.Image>();
+			image.sprite = borderSprite;
+			image.type = borderType;
+			image.raycastTarget = false;
+		}
+		catch (System.Exception e)
+		{
+			Logger.LogError($"Tracker panel backdrop failed: {e}");
+		}
+	}
+
 }

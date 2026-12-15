@@ -30,6 +30,9 @@ internal class Preloader : IDisposable
 		cachedObjects = [];
 	}
 
+	/// <summary>An object with this name was cached earlier in this game session (the cache is kept until the game closes)</summary>
+	public static bool HasCachedObject(string objName) => Instance.cachedObjects.Exists(x => x != null && x.name == objName);
+
 	public static T GetCachedObject<T>(string objName) where T : Object
 	{
 		// Find the cached object
@@ -74,18 +77,32 @@ internal class Preloader : IDisposable
 
 	public void StartPreload(Action onDone = null)
 	{
-		if (!WillPreload) return;
+		if (!WillPreload)
+		{
+			// Everything was already cached earlier in this game session: no scene loading, no white screen. Still
+			// tell the listeners (the enemy randomizer starts replacing enemies once preloading is done).
+			if (Archipelago.Instance.IsConnected() && cachedObjects.Count > 0)
+			{
+				Logger.Log($"Preload: using the {cachedObjects.Count} object(s) cached earlier this session");
+				onDone?.Invoke();
+				OnPreloadDone?.Invoke();
+			}
+			return;
+		}
 
 		IsPreloading = true;
 		savedScene = GameSave.GetSaveData().GetSpawnScene();
 		Logger.Log("Starting preload...");
 
-		// Create the parent that will hold the cached objects
-		cacheHolder = new GameObject("Cached Objects").transform;
-		cacheHolder.gameObject.SetActive(false);
+		// Create the parent that will hold the cached objects (once per game session: it's kept when returning to the title)
+		if (cacheHolder == null)
+		{
+			cacheHolder = new GameObject("Cached Objects").transform;
+			cacheHolder.gameObject.SetActive(false);
 
-		// Make cache holder object persistent
-		Object.DontDestroyOnLoad(cacheHolder);
+			// Make cache holder object persistent
+			Object.DontDestroyOnLoad(cacheHolder);
+		}
 
 		Plugin.StartRoutine(PreloadAll(onDone));
 	}
@@ -176,6 +193,14 @@ internal class Preloader : IDisposable
 		onDone?.Invoke();
 		OnPreloadDone?.Invoke();
 
+		// The preloaded scenes' spawn points ran their Awake too: one in the save's own scene (the enemy randomizer
+		// preloads the Lost Cemetery, the Estate...) uses up the spawn ID, so the save's scene then found no spawn
+		// point and the player dropped in from the void. Point the spawn back at the save's spawn point.
+		string savedSpawn = GameSave.GetSaveData().GetSpawnID();
+		LevelSpawn.currentSpawnID = savedSpawn;
+		DoorTrigger.currentTargetDoor = "";
+		Logger.Log($"Preload done: loading {savedScene} at spawn point {savedSpawn}");
+
 		GameSceneManager.DontSaveNext();
 		GameSceneManager.LoadScene(savedScene, false);
 		GameSceneManager.ReloadSaveOnLoad();
@@ -207,16 +232,14 @@ internal class Preloader : IDisposable
 			return !IsPreloading;
 		}
 
-		// When returning to title, it clears the cached objects list
+		// When returning to title, only what was still waiting to be preloaded is dropped. The cached objects (enemies,
+		// the Frog King's title) don't depend on the seed, so they're kept for the next save loaded in this session,
+		// which then loads without the preload's white screen.
 		[HarmonyPrefix]
 		[HarmonyPatch(typeof(GameSceneManager), nameof(GameSceneManager.ReturnToTitle))]
 		private static void ReturnToTitlePatch()
 		{
-			if (Instance.cacheHolder == null) return;
-
-			Instance.cachedObjects.Clear();
 			Instance.objectsToCache.Clear();
-			Object.Destroy(Instance.cacheHolder.gameObject);
 		}
 
 		[HarmonyPrefix]

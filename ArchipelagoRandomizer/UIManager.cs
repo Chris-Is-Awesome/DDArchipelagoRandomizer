@@ -67,6 +67,7 @@ internal class UIManager
 		AddEnemyRandoToggle();
 		AddEnemyRandoFixedToggle();
 		AddBorderlessToggle();
+		AddGoalHudToggle();
 		IngameUIManager.RetriggerModifyingOptionsMenuTitleScreen();
 	}
 
@@ -103,6 +104,12 @@ internal class UIManager
 	private void AddBorderlessToggle()
 	{
 		OptionsToggle optionsToggle = new(itemText: "STAY VISIBLE WHEN UNFOCUSED", gameObjectName: "ARCHIPELAGO_UI_ToggleStayVisible", id: "ToggleStayVisible", relevantScenes: [IngameUIManager.RelevantScene.TitleScreen, IngameUIManager.RelevantScene.InGame], toggleAction: Archipelago.Instance.ToggleStayVisibleUnfocused, toggleValueInitializer: Archipelago.Instance.InitializeStayVisibleUnfocused, contextText: "BUTTON:CONFIRM On: the game stays on screen when you click another window (after a restart) BUTTON:BACK Back");
+		IngameUIManager.AddOptionsMenuItem(optionsToggle);
+	}
+
+	private void AddGoalHudToggle()
+	{
+		OptionsToggle optionsToggle = new(itemText: "SHOW GOAL PROGRESS", gameObjectName: "ARCHIPELAGO_UI_ToggleGoalHud", id: "ToggleGoalHud", relevantScenes: [IngameUIManager.RelevantScene.TitleScreen, IngameUIManager.RelevantScene.InGame], toggleAction: Archipelago.Instance.ToggleGoalHud, toggleValueInitializer: Archipelago.Instance.InitializeGoalHud, contextText: "BUTTON:CONFIRM On: your goal progress is shown in the bottom right corner BUTTON:BACK Back");
 		IngameUIManager.AddOptionsMenuItem(optionsToggle);
 	}
 

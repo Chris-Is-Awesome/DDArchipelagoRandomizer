@@ -537,6 +537,17 @@ internal class Archipelago
 		WindowMode.Apply(announce: true);
 	}
 
+	internal void ToggleGoalHud(bool newValue)
+	{
+		apConfig.ShowGoalHud = newValue;
+		apConfig.SaveAPConfig();
+	}
+
+	internal bool InitializeGoalHud()
+	{
+		return apConfig.ShowGoalHud;
+	}
+
 	internal bool InitializeStayVisibleUnfocused()
 	{
 		return apConfig.StayVisibleUnfocused;
@@ -648,6 +659,8 @@ internal class Archipelago
 		public bool EnemyRandoFixed { get; set; } = false;
 		/// <summary>In fullscreen, keep the game on screen when another window has focus</summary>
 		public bool StayVisibleUnfocused { get; set; } = true;
+		/// <summary>The goal progress line in the corner of the screen</summary>
+		public bool ShowGoalHud { get; set; } = true;
 
 		internal void SaveAPConfig()
 		{

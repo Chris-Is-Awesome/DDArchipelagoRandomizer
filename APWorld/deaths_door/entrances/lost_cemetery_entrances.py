@@ -1,4 +1,4 @@
-from ..features import KeyDoor
+from ..features import KeyDoor, KeyDoorOpened
 from .entrance_class import DeathsDoorEntrance
 from ..rule_builder_overrides import Has, HasAny, HasAll
 from rule_builder.rules import True_, OptionFilter
@@ -30,7 +30,9 @@ lost_cemetery_entrances: list[DeathsDoorEntrance] = [
         R.LOST_CEMETERY_CENTRAL, R.LOST_CEMETERY_DOOR, None
     ),
     DeathsDoorEntrance(
-        R.LOST_CEMETERY_STEADHONE, R.LOST_CEMETERY_CENTRAL, Has(I.LEVER_CATACOMBS_TOWER)
+        R.LOST_CEMETERY_STEADHONE,
+        R.LOST_CEMETERY_CENTRAL,
+        Has(I.LEVER_CATACOMBS_TOWER) | KeyDoorOpened("keydoor_graveyard1"),  # once opened from Central, Jefferson can walk through it
     ),
     DeathsDoorEntrance(R.LOST_CEMETERY_RIGHT_ARENA, R.LOST_CEMETERY_CENTRAL, None),
     DeathsDoorEntrance(
@@ -83,6 +85,9 @@ lost_cemetery_entrances: list[DeathsDoorEntrance] = [
     DeathsDoorEntrance(
         R.LOST_CEMETERY_SUMMIT, R.LOST_CEMETERY_BELLTOWER, KeyDoor(I.PINK_KEY, 5, "keydoor_graveyardsummit")
     ),
+    DeathsDoorEntrance(
+        R.LOST_CEMETERY_BELLTOWER, R.LOST_CEMETERY_SUMMIT, KeyDoorOpened("keydoor_graveyardsummit")
+    ),  # once opened from the Summit, Jefferson can walk through it
     DeathsDoorEntrance(
         R.LOST_CEMETERY_STEADHONE,
         R.LOST_CEMETERY_BELLTOWER,

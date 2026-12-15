@@ -76,6 +76,8 @@ internal class EnemyRandomizer : MonoBehaviour
 	private static EnemyRandomizer instance;
 	private static readonly Array enemyValues = Enum.GetValues(typeof(EnemyType));
 	private Dictionary<string, EnemyData[]> enemiesToCache;
+	// Scenes whose enemies are in the Preloader's cache; it lives for the whole game session
+	private static readonly HashSet<string> cachedEnemyScenes = new();
 	private readonly Dictionary<EnemyType, EnemyData> enemyTypeLookup = new();
 	private readonly Dictionary<EnemyType, ConfigEntry<bool>> enemyTypeEnabled = [];
 	private List<string> enemiesToNotReplaceOld;
@@ -199,11 +201,15 @@ internal class EnemyRandomizer : MonoBehaviour
 	{
 		Logger.Log("Enemy randomizer started!");
 
-		// Preload enemies
+		// Preload enemies (scenes already cached earlier in this game session are skipped)
 		foreach (var kvp in enemiesToCache)
 		{
 			string sceneName = kvp.Key;
 			EnemyData[] dataForEnemies = kvp.Value;
+			if (cachedEnemyScenes.Contains(sceneName))
+			{
+				continue;
+			}
 
 			Preloader.Instance.AddObjectToCacheList(sceneName, () =>
 			{
@@ -244,6 +250,7 @@ internal class EnemyRandomizer : MonoBehaviour
 					enemies.Add(foundEnemy);
 				}
 
+				cachedEnemyScenes.Add(sceneName);
 				Logger.Log($"Finished caching enemies for scene {sceneName}!");
 				return enemies.ToArray();
 			});

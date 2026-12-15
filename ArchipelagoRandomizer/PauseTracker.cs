@@ -9,9 +9,10 @@ namespace DDoor.ArchipelagoRandomizer;
 
 #nullable enable
 /// <summary>
-/// While the game is paused, Tab (keyboard) or Y (controller) opens a panel on top of the pause menu with where the
-/// randomized doors you have been through lead (per area, starting with the one you are in; Page Up / Page Down or
-/// the triggers to look at other areas) and, with Shop Upgrades on, the stat levels you have received. The game shows
+/// While the game is paused, Tab (keyboard) or Y (controller) opens a panel on top of the pause menu. Its first page
+/// has your goal progress and collections (see ProgressTracker) and, with Shop Upgrades on, the stat levels you have
+/// received. With randomized entrances, Page Up / Page Down or the triggers go through the other pages: per area,
+/// where the randomized doors you have been through lead. The game shows
 /// neither: the shop bars show what was bought, not received. A small hint on the pause menu says how to open it.
 /// </summary>
 internal static class PauseTracker
@@ -66,7 +67,9 @@ internal static class PauseTracker
 			open = false;
 			loggedThisPause = false;
 			logStateAt = Time.unscaledTime + 1f;
-			areaIndex = CurrentAreaIndex();
+			// Open on the page of the area you're in, or the progress page when it has no randomized doors
+			int current = CurrentAreaIndex();
+			areaIndex = current >= 0 ? current + 1 : 0;
 			nextRefresh = 0;
 		}
 
@@ -80,16 +83,18 @@ internal static class PauseTracker
 		}
 
 		List<DoorGroup> doorGroups = GetGroups();
-		if (open && doorGroups.Count > 0)
+		int pages = 1 + doorGroups.Count;
+		if (open && pages > 1)
 		{
 			if (Input.GetKeyDown(KeyCode.PageDown) || (device != null && device.RightTrigger.WasPressed))
 			{
-				areaIndex = (areaIndex + 1) % doorGroups.Count;
+				// Simply the next page: the progress page, then the areas in order, then round again
+				areaIndex = (areaIndex + 1) % pages;
 				nextRefresh = 0;
 			}
 			else if (Input.GetKeyDown(KeyCode.PageUp) || (device != null && device.LeftTrigger.WasPressed))
 			{
-				areaIndex = (areaIndex - 1 + doorGroups.Count) % doorGroups.Count;
+				areaIndex = (areaIndex - 1 + pages) % pages;
 				nextRefresh = 0;
 			}
 		}
@@ -121,7 +126,7 @@ internal static class PauseTracker
 		else
 		{
 			panel.Hide();
-			hint.Show($"<color={Dim}>[Tab] / (Y)  Doors and stats</color>");
+			hint.Show($"<color={Dim}>[Tab] / (Y)  Goal, progress, doors and stats</color>");
 		}
 		if (logStateAt >= 0 && Time.unscaledTime >= logStateAt)
 		{
@@ -143,22 +148,27 @@ internal static class PauseTracker
 	private static string BuildText(List<DoorGroup> doorGroups)
 	{
 		StringBuilder sb = new();
-		if (doorGroups.Count > 0)
+		areaIndex = Mathf.Clamp(areaIndex, 0, doorGroups.Count);
+		if (areaIndex > 0)
 		{
-			AppendDoors(sb, doorGroups);
+			AppendDoors(sb, doorGroups, areaIndex - 1);
+			return sb.ToString();
 		}
+		// First page: goal progress and collections, shown on every seed, then the stats
+		ProgressTracker.AppendProgress(sb);
 		if (ShopAndPlanting.ShopActive)
 		{
-			if (sb.Length > 0)
-			{
-				sb.Append("\n\n");
-			}
+			sb.Append("\n\n");
 			AppendStats(sb);
+		}
+		if (doorGroups.Count > 0)
+		{
+			sb.Append($"\n\n<color={Dim}>Doors: PgUp/PgDn or LT/RT ({doorGroups.Count} areas)</color>");
 		}
 		return sb.ToString();
 	}
 
-	private static void AppendDoors(StringBuilder sb, List<DoorGroup> doorGroups)
+	private static void AppendDoors(StringBuilder sb, List<DoorGroup> doorGroups, int index)
 	{
 		Dictionary<string, string>? pairings = EntranceRandomizer.Instance?.GetEntrancePairings();
 		if (pairings == null)
@@ -167,9 +177,9 @@ internal static class PauseTracker
 		}
 		HashSet<string> found = KnownExits(pairings);
 
-		areaIndex = Mathf.Clamp(areaIndex, 0, doorGroups.Count - 1);
-		DoorGroup group = doorGroups[areaIndex];
-		sb.Append($"<b><size=32>{group.title}</size></b>  <color={Dim}>({areaIndex + 1}/{doorGroups.Count}, PgUp/PgDn or LT/RT)</color>");
+		DoorGroup group = doorGroups[index];
+		string here = index == CurrentAreaIndex() ? $"  <color={Accent}>(you are here)</color>" : "";
+		sb.Append($"<b><size=32>{group.title}</size></b>{here}  <color={Dim}>({index + 1}/{doorGroups.Count}, PgUp/PgDn or LT/RT)</color>");
 		foreach (string exit in group.exits)
 		{
 			(string _, string label) = Describe(exit);
@@ -250,8 +260,8 @@ internal static class PauseTracker
 	{
 		List<DoorGroup> doorGroups = GetGroups();
 		string current = SceneManager.GetActiveScene().name.ToLowerInvariant();
-		int index = doorGroups.FindIndex(g => g.scene == current);
-		return index >= 0 ? index : 0;
+		// -1 when you're somewhere without randomized doors (the Hall of Doors counts as an area)
+		return doorGroups.FindIndex(g => g.scene == current);
 	}
 
 	/// <summary>

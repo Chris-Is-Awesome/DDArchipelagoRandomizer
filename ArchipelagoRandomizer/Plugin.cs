@@ -51,6 +51,8 @@ public class Plugin : BaseUnityPlugin
 			harmony.PatchAll();
 			ShopAndPlanting.Init();
 			PauseTracker.Init();
+			GoalHud.Init();
+			InputRescue.Init();
 			UIManager.Instance.AddOptionsMenuItems();
 			UIManager.Instance.CheckPluginVersion();
 			WindowMode.Apply();

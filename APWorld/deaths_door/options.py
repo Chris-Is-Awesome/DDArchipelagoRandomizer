@@ -18,21 +18,20 @@ from Options import (
 )
 
 from .entrances.scene_transitions import scene_transition_names
-from .bow_option import StartWithBow
+from .bow_option import StartWithBow, StartWeapon, RandomizePotPuzzle
 
 class Goal(Choice):
     """Choose the goal for this run.
         - Lord of Doors: Defeat the Lord of Doors. Removes the Rusty Belltower Key location.
         - True Ending: Receive all 7 Ancient Tablets of Knowledge and go to the door in the Camp of the Free Crows
         - Green Tablet: Open the door in Family Tomb by planting enough life seeds (determined by plant_pot_number). Removes the Green Tablet location. The amount of extra Life Seeds in the pool is controlled by extra_life_seeds.
-        - Any: any of the above goals are valid. Note: on minimal accessibility, not all goals may be possible. Both the Rusty Belltower Key and the Green Tablet locations are removed from randomization.
-        - All: all three of the above are needed: defeat the Lord of Doors, get the True Ending and open the Green Tablet door. Both the Rusty Belltower Key and the Green Tablet locations are removed from randomization.
         - Holy Bird: visit all 16 Magic and Vitality Shard Shrines in your own world.
-        - Lorekeeper: pick up all 24 Shiny Things (lore items) in your own world.
+        - Lorekeeper: pick up all 24 Shiny Things (lore items) in your own world. Includes the Rusty Belltower Key, so beating the Lord of Doors too.
         - Truthseeker: get all 7 Ancient Tablets of Knowledge in your own world (the six tablet locations and the three owls of the Pink Tablet).
-        - Custom: pick the goals in Custom Goals, and whether you need all of them or any one of them in Custom Goal Requirement. For example Lord of Doors + Green Tablet.
+        - Any: any one of the six goals above. Note: on minimal accessibility, not all goals may be possible. Both the Rusty Belltower Key and the Green Tablet locations are removed from randomization.
+        - All: all six goals above. Both the Rusty Belltower Key and the Green Tablet locations are removed from randomization.
+        - Custom: pick the goals in Custom Goals, and how many of them you need in Custom Goal Requirement. For example Lord of Doors + Green Tablet.
         For Holy Bird, Lorekeeper and Truthseeker it's the locations in your own game that count, not receiving those items; their pool is always randomized.
-        Any and All only cover the three endings (Lord of Doors, True Ending, Green Tablet).
     """
 
     internal_name = "goal"
@@ -152,20 +151,6 @@ class RemoveSpellUpgrades(Toggle):
 
     internal_name = "remove_spell_upgrades"
     display_name = "Remove Spell Upgrades"
-
-
-class StartWeapon(Choice):
-    """Choose which weapon you would like to start with. The others will be shuffled into the itempool as useful items. Note: Umbrella is a much worse weapon than the other 4, choose it at your own risk."""
-
-    internal_name = "start_weapon"
-    display_name = "Starting Weapon"
-    option_sword = 0
-    option_daggers = 1
-    option_hammer = 2
-    option_greatsword = 3
-    option_umbrella = 4
-    option_random_excluding_umbrella = 5
-    default = option_sword
 
 
 class SoulMultiplier(Range):
@@ -512,6 +497,7 @@ class DeathsDoorOptions(PerGameCommonOptions):
     geometry_exploits: GeometryExploits
     roll_buffers: RollBuffers
     start_with_bow: StartWithBow
+    randomize_pot_puzzle: RandomizePotPuzzle
     unrandomized_pools: UnrandomizedPools
     goal: Goal
     custom_goals: CustomGoals
@@ -538,7 +524,7 @@ deathsdoor_options_presets: dict[str, dict[str, Any]] = {}
 
 deathsdoor_option_groups: list[OptionGroup] = [
     OptionGroup("Logic Options", [Goal, CustomGoals, CustomGoalRequirement, EntranceRandomization, StartDayOrNight, PlantedPotsRequired, EarlyImportantItem, GateRollsGlitch,
-                                  BombBellGlitch, OffscreenTargetingTricks, GeometryExploits, RollBuffers]),
+                                  BombBellGlitch, OffscreenTargetingTricks, GeometryExploits, RollBuffers, RandomizePotPuzzle]),
     OptionGroup("Itempool Modification Options", [ExtraLifeSeeds, ExtraMagicShards, ExtraVitalityShards,
                                                   RemoveSpellUpgrades, UnrandomizedPools, TrapChance, TrapTypeWeights]),
     OptionGroup("Shop and Planting", [ShopUpgrades, ShopPrices, ShopHints, ShopPriceMinimum, ShopPriceMaximum, ExtraStatUpgrades,
