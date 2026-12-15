@@ -30,7 +30,10 @@ public static class CutsceneFlags
     private static readonly string[] lateGameCutscenes =
         ["cts_death1", "watched_death_expo", "crowboss_intro_watched",
          "finallod_intro", "lod_demon1", "lod_demon2", "lod_demon3", "lod_demon4", "lod_demon5",
-         "handler_lod_meet"];
+         "handler_lod_meet",
+         // The Grave Digger's intro before his fight: marked as watched, the fight starts straight away the way it
+         // does when you retry it after dying
+         "gd_fight_intro"];
 
     // Late-game cutscenes whose key also moves the story on, so they are only marked as watched once the game
     // would play them (see SkipLateGameStoryCutscenes)

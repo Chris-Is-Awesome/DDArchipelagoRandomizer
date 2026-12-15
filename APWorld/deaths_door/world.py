@@ -94,7 +94,7 @@ from .json_generator import (
     generate_scene_transition_json,
 )
 
-deathsdoor_version = "0.5.0"
+deathsdoor_version = "0.5.1"
 
 # Below this many randomized locations, an unrandomized Soul Orb pool is randomized anyway (see generate_early)
 MIN_LOCATIONS_WITHOUT_SOUL_ORBS = 70
@@ -315,10 +315,10 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
         elif goal == Goal.option_truthseeker:
             self.goal_endings = {GOAL_TRUTHSEEKER}
         elif goal == Goal.option_any:
-            self.goal_endings = set(everything)
+            self.goal_endings = everything | set(COLLECTION_GOALS)
             required = 1
         elif goal == Goal.option_all:
-            self.goal_endings = set(everything)
+            self.goal_endings = everything | set(COLLECTION_GOALS)
         else:  # custom
             self.goal_endings = set(self.options.custom_goals.value) & (everything | set(COLLECTION_GOALS))
             required = self.options.custom_goal_requirement.value
@@ -396,6 +396,12 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
         else:
             for _, stat_id in STATS:
                 self.shop_price_table[stat_id] = list(VANILLA_UPGRADE_COSTS)
+
+        # Garden of Love pot puzzle: the pots stand on the 13 squares where column + row is even; pick five and an order
+        self.pot_puzzle: list[list[int]] = []
+        if self.options.randomize_pot_puzzle:
+            squares = [[x, z] for x in range(5) for z in range(5) if (x + z) % 2 == 0]
+            self.pot_puzzle = self.random.sample(squares, 5)
 
         # Planting checks: never ask for more seeds than exist in the pool or pots in the world
         per_check = self.options.seeds_per_planting_check.value
@@ -606,6 +612,11 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
             return DeathsDoorItem(
                 name, ItemClassification.useful, self.item_name_to_id[name], self.player
             )
+        elif name == I.OLD_PHOTOGRAPH.value and self.options.randomize_pot_puzzle:
+            # It shows the order of the randomized Garden of Love pot puzzle
+            return DeathsDoorItem(
+                name, ItemClassification.progression, self.item_name_to_id[name], self.player
+            )
         elif not self.goal_has(ENDING_TRUE_ENDING) and IG.TABLET in item_data.item_groups:
             return DeathsDoorItem(
                 name, ItemClassification.filler, self.item_name_to_id[name], self.player
@@ -637,7 +648,12 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
                     set(data.item_groups)
                 )
             ) == 0:  # filter out unrandomized pools
-                if are_traps_added and data.classification == ItemClassification.filler:
+                if (
+                    are_traps_added
+                    and data.classification == ItemClassification.filler
+                    # Never a trap while it's the only hint to the randomized pot puzzle
+                    and not (data.name == I.OLD_PHOTOGRAPH and self.options.randomize_pot_puzzle)
+                ):
                     trap_number = self.random.binomialvariate(data.base_quantity_in_item_pool, trap_chance)
                     items_to_create[data.name.value] = data.base_quantity_in_item_pool - trap_number
                     for _ in range(0, trap_number):
@@ -889,6 +905,7 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
             "roll_buffers",
             "start_with_bow",
             "entrance_randomization",
+            "randomize_pot_puzzle",
             toggles_as_bools=True,
         )
         slot_data["entrance_pairings"] = self.entrance_pairings
@@ -900,6 +917,9 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
         slot_data["planting_checks"] = self.options.planting_checks.value
         slot_data["seeds_per_planting_check"] = self.options.seeds_per_planting_check.value
         slot_data["planting_thresholds"] = self.planting_thresholds
+        # Garden of Love pot puzzle: the five chessboard squares to break, in order, as [column, row] with column 0..4
+        # west to east and row 0..4 south to north; empty keeps the vanilla order
+        slot_data["pot_puzzle"] = self.pot_puzzle
         # The mod only preloads the Frog King's intro text when this trap can show up
         slot_data["frog_king_title_trap"] = (
             self.options.trap_chance.value > 0

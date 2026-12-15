@@ -32,7 +32,7 @@ flooded_fortress_entrances: list[DeathsDoorEntrance] = [
     DeathsDoorEntrance(
         R.FLOODED_FORTRESS_FROG_KING_STATUE,
         R.FLOODED_FORTRESS_ENTRANCE,
-        (True_(options=[OptionFilter(OffscreenTargetingTricks, 1)]) & HAS_BOW) | Has(E.OOL) | Has(E.FLOODED_FORTRESS_OPENED_FORTRESS_ENTRANCE),  # Event is for Jefferson back-tracking
+        ((True_(options=[OptionFilter(OffscreenTargetingTricks, 1)]) | Has(E.OOL)) & HAS_BOW) | Has(E.FLOODED_FORTRESS_OPENED_FORTRESS_ENTRANCE),  # Event is for Jefferson back-tracking; the glitched route needs the bow too (Olaf)
     ),
     DeathsDoorEntrance(
         R.FLOODED_FORTRESS_FROG_KING_ENCOUNTER,

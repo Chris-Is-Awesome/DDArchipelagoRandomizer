@@ -192,3 +192,27 @@ class KeyDoor(Rule["DeathsDoorWorld"], game="Death's Door"):
         @override
         def __str__(self) -> str:
             return f"Has {self.count}x {self.key} or opened {self.door_id}"
+
+
+@dataclasses.dataclass()
+class KeyDoorOpened(Rule["DeathsDoorWorld"], game="Death's Door"):
+    """The tracker reports this key door as already opened. For the side of a door that can't be unlocked with keys
+    (so generation never counts on it), but walks through once it's open (e.g. Jefferson coming the other way)."""
+
+    door_id: str
+
+    @override
+    def _instantiate(self, world: "DeathsDoorWorld") -> "Rule.Resolved":
+        return self.Resolved(self.door_id, player=world.player)
+
+    class Resolved(Rule.Resolved):
+        door_id: str
+        skip_cache = True
+
+        @override
+        def _evaluate(self, state: "CollectionState") -> bool:
+            return self.door_id in OPENED_KEY_DOORS.get(self.player, ())
+
+        @override
+        def __str__(self) -> str:
+            return f"Opened {self.door_id}"

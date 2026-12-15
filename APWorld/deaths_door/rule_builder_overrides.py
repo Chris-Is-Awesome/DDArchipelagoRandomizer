@@ -6,7 +6,7 @@ from .locations import DeathsDoorLocationName as L
 from .events import DeathsDoorEventName as E
 from .regions import DeathsDoorRegionName as R
 
-from .bow_option import StartWithBow
+from .bow_option import StartWithBow, StartWeapon, RandomizePotPuzzle
 from rule_builder.rules import (
     True_,
     OptionFilter,
@@ -89,3 +89,11 @@ HAS_FIRE_OR_BOW = RBHas(I.FIRE.value) | HAS_BOW
 HAS_RANGED_HIT = RBHasAny(I.FIRE.value, I.BOMB.value) | HAS_BOW
 # Any spell at all, the Hookshot included
 HAS_ANY_SPELL = RBHasAny(I.FIRE.value, I.BOMB.value, I.HOOKSHOT.value) | HAS_BOW
+# The Rogue Daggers: found, or the starting weapon (then they aren't in the pool)
+HAS_DAGGERS = RBHas(I.ROGUE_DAGGERS.value) | True_(options=[OptionFilter(StartWeapon, StartWeapon.option_daggers)])
+# The Garden of Love pot puzzle (the way to the secret garden and the Green Tablet door): the five pots can be
+# broken with an arrow, the Rogue Daggers or the Hookshot (Olaf)
+HAS_POT_PUZZLE_BREAKER = (HAS_BOW | HAS_DAGGERS | RBHas(I.HOOKSHOT.value)) & (
+    # With the puzzle randomized, only the Old Photograph shows which pots to break
+    RBHas(I.OLD_PHOTOGRAPH.value) | True_(options=[OptionFilter(RandomizePotPuzzle, 0)])
+)
