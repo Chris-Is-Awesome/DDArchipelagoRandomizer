@@ -24,7 +24,7 @@ Use the mod and the apworld from the same [release](https://github.com/Chris-Is-
   - [Recommendations](#recommendations)
   - [Troubleshooting](#troubleshooting)
 - [Mod Options](#mod-options) (in-game settings)
-  - [Door and stat tracker](#door-and-stat-tracker)
+  - [Goal, progress, door and stat tracker](#goal-progress-door-and-stat-tracker)
 - [yaml Options](#yaml-options) (generation settings)
   - [DeathLink Options](#deathlink-options)
 - [Contributing](#contributing)
@@ -93,19 +93,23 @@ Only the person generating the multiworld needs the apworld, but the [Universal 
 - The mod's Stay Visible When Unfocused option (on by default) keeps the game on screen when you click over to the Text Client or tracker.
 
 ### Troubleshooting
+- **You can't move or open the menu any more**: press **F8**, or hold both sticks (L3 + R3) for two seconds, to get control back. If it keeps happening, send the `LogOutput.log` from the game's `BepInEx` folder (copy it before restarting the game); it says what was holding the controls.
+- **A white screen when loading a save**: with Enemy Randomizer on (or a seed with the Frog King Title Trap) the mod first loads a few areas in the background to borrow their enemies. That happens once per game session: loading again after returning to the title screen skips it.
 - **No Archipelago options in the game, and `LogOutput.log` says `missing dependencies`**: one of the required mods from [step 1](#1-install-the-mod) is missing, or a "Source code" zip was used instead of the release zip under **Assets**. Each mod needs its own folder in `BepInEx/plugins` with its `.dll` directly inside.
 - **Linux / Steam Deck (Proton): the game can't connect or stops after connecting.** The mod runs inside Proton, which keeps its own copy of Archipelago's data package cache. Copy the `datapackage` folder from your native Archipelago cache (for example `~/.local/Archipelago/cache/datapackage`) into the Proton prefix, at `steamapps/compatdata/894020/pfx/drive_c/users/steamuser/AppData/Local/Archipelago/Cache/datapackage/` (894020 is Death's Door on Steam), then start the game again.
 - **"Connection timed out"**: check the address and port (the port changes whenever the room is restarted on archipelago.gg), that the room is still open, and that a firewall or antivirus isn't blocking the game.
 
 ## Mod Options
-These are set in the game's Options menu. All of them are off by default, except Stay Visible When Unfocused. They are saved on your PC and stay as you left them for every save file and every future session, so check them before you start a new multiworld.
+These are set in the game's Options menu. All of them are off by default, except Stay Visible When Unfocused and Show Goal Progress. They are saved on your PC and stay as you left them for every save file and every future session, so check them before you start a new multiworld.
 
 * Skip Cutscenes (Title Screen Options Menu) &mdash; **recommended: on**
   * If Skip Cutscenes is on when a file is started, most skippable cutscenes are skipped. If it is off, only a few cutscenes that can block progress are skipped.
   * Skip Cutscenes also skips the camera pans that show what you just opened, such as the Castle Lockstone braziers, the Lost Cemetery ghosts or crow souls flying into an Ancient Door.
   * A few cutscenes that can leave invisible walls behind are always skipped, whatever this setting says.
   * Either way, the Grove of Spirits Door check is sent as soon as you arrive in the Hall of Doors on a new file.
-  * Most of these are decided when a new save file is started. The late-game story scenes are skipped whenever Skip Cutscenes is on, also on saves already under way: the Grey Crow opening Death's Door, the Grey Crow and Death in the void, Death's talk afterwards, the crows' scene in the Hall of Doors, and the Lord of Doors' speeches. The ending after the Lord of Doors and the credits still play.
+  * Most of these are decided when a new save file is started. The late-game story scenes are skipped whenever Skip Cutscenes is on, also on saves already under way: the Grey Crow opening Death's Door, the Grey Crow and Death in the void, Death's talk afterwards, the crows' scene in the Hall of Doors, and the Lord of Doors' speeches.
+  * After boss fights, the cutscene that follows is cut short whenever Skip Cutscenes is on: the crow taking the Demonic Forest Spirit's soul, and the Grave Digger's talk after the Urn Witch, the Frog King and Betty. You still get the souls, the Giant Soul and the way out. The intros before these fights still play. The Grave Digger's own intro before his fight is skipped, so the fight starts straight away.
+  * The Lord of Doors' death and eulogy and the True Ending's cutscenes are fast-forwarded when that ending doesn't complete your goal; afterwards you arrive at the Lost Cemetery door (Lord of Doors) or back in the Camp of the Free Crows (True Ending) instead of the title screen. When it does complete your goal, the ending plays in full.
 * Deathlink (Title Screen Options Menu)
   * If Deathlink is on, you send a Deathlink when you die in game, and you die when you receive a Deathlink from another player with Deathlink on.
   * A received Deathlink waits until you can take damage (not during cutscenes, menus, rolls or invincibility frames), and the game shows who caused it. Deathlinks that arrive while you are dead or within 10 seconds of a death are ignored.
@@ -119,13 +123,22 @@ These are set in the game's Options menu. All of them are off by default, except
 * Stay Visible When Unfocused (Title Screen and In-Game Options Menus) &mdash; **on by default**
   * The game normally hides itself as soon as you click another window (for example the Text Client or tracker) until you click it again. With this on, it stays on screen behind the other window, or on its own monitor. The game still pauses its sound while it isn't focused, as normal.
   * It works by switching on Unity's "visible in background" setting in `DeathsDoor_Data/globalgamemanagers`, which the game only reads when it starts, so a change takes effect from the next start. Turning the option off switches it back. If Steam verifies or updates the game files, the mod simply switches it on again (again from the next start). If your copy of the game has a different data file (for example another store's version), the mod leaves it alone and writes a line about it in the BepInEx log.
+* Show Goal Progress (Title Screen and In-Game Options Menus) &mdash; **on by default**
+  * Shows your goal in the bottom right corner while you play: each goal of your seed, done or how far along it is. It's hidden while paused (the pause tracker has the full counts) and during cutscenes.
 * Fixed Random Enemies (Title Screen Options Menu)
   * With Enemy Randomizer on: if Fixed Random Enemies is on, every enemy is randomized the same way each time its area loads in that save, so respawning, dying, going through a loading zone or reloading the save doesn't change it. If it is off, enemies are rerolled every time an area loads. Different save files get different enemies.
 
-### Door and stat tracker
-While the game is paused, press Tab (keyboard) or Y (controller) to open a panel with:
-* With entrance randomization on, the randomized doors of the area you are in and where each leads once you have been through it (with coupled doors, also the way back). Press Page Up / Page Down or the triggers to look at other areas.
+### Goal, progress, door and stat tracker
+While the game is paused, press Tab (keyboard) or Y (controller) to open a panel. Its progress page has:
+* Your goal: how many of your seed's goals are done and how many are needed, and the Lord of Doors and True Ending if they count.
+* Life Seeds planted (with the number the Green Tablet door needs and the next planting check), shrines visited, Shiny Things found and Ancient Tablet locations checked (the six tablets and the three owls). A line that counts for your goal says so (Green Tablet, Holy Bird, Lorekeeper or Truthseeker) and turns green once that goal is done.
+* The Pink, Yellow and Green Keys you have received, out of how many there are of each colour.
+* The Ancient Tablets of Knowledge you have received, each in its own colour; the ones you don't have yet are greyed out, so you know which to hint for.
 * With Shop Upgrades on, the level of each stat you have received, next to how many of its upgrades you bought. The shop's bars show what you bought; your stats go up with the Progressive items you receive. The shop's description panel also shows your current level.
+
+With entrance randomization on, the panel opens on the page for the area you are in: its randomized doors and where each leads once you have been through it (with coupled doors, also the way back). Page Up / Page Down or the triggers go to the next or previous page; the progress page comes before the first area.
+
+With Show Goal Progress on (Options menu, on by default), a short version of the goal list stays in the bottom right corner while you play.
 
 ## yaml Options
 These are set in your yaml before generating. The template yaml describes each option too.
@@ -135,14 +148,13 @@ These are set in your yaml before generating. The template yaml describes each o
     - Lord of Doors: defeat the Lord of Doors. Removes the Rusty Belltower Key location.
     - True Ending: receive all 7 Ancient Tablets of Knowledge and go to the door in the Camp of the Free Crows.
     - Green Tablet: open the door in the Estate of the Urn Witch Family Tomb by planting enough Life Seeds (set by Planted Pots Required). Removes the Green Tablet location.
-    - Any: any of the above. On minimal accessibility, not every goal may be possible. Removes both the Rusty Belltower Key and the Green Tablet locations.
-    - All: all three of the above, in any order. The game tells you which endings are still to do each time you finish one. Removes both the Rusty Belltower Key and the Green Tablet locations.
     - Holy Bird: visit all 16 Magic and Vitality Shard Shrines in your own world.
     - Lorekeeper: pick up all 24 Shiny Things (the lore items) in your own world. One of them is the Rusty Belltower Key, which you only get after beating the Lord of Doors, so Lorekeeper includes beating him.
     - Truthseeker: get all 7 Ancient Tablets of Knowledge in your own world: the six tablet locations and the three owls that make up the Pink Tablet.
         - For these three it's checking the locations in your own game that counts, not receiving those items. Their pool is always randomized, and the game shows your progress (for example "Holy Bird: 11/16 shrines").
+    - Any: any one of the six goals above. On minimal accessibility, not every goal may be possible. Removes both the Rusty Belltower Key and the Green Tablet locations.
+    - All: all six goals above, in any order. The game tells you which are still to do each time you finish one. Removes both the Rusty Belltower Key and the Green Tablet locations.
     - Custom: you pick the goals in **Custom Goals** (Lord of Doors, True Ending, Green Tablet, Holy Bird, Lorekeeper, Truthseeker; checkboxes in the Options Creator), and in **Custom Goal Requirement** how many of them you need: `all`, `any` (one), or a number. For example Lord of Doors + Green Tablet + Holy Bird with `2` means any two of those three. Each chosen goal works like its own Goal option.
-    - Any and All only cover the three endings (Lord of Doors, True Ending, Green Tablet); use Custom to combine the others.
 - **Entrance Randomization**
     - Off, Coupled (going back through a door takes you where you came from) or Decoupled (it may not).
     - Use `plando_connections` to place particular connections yourself. See the template yaml for the format.
@@ -194,7 +206,9 @@ These are set in your yaml before generating. The template yaml describes each o
     - The fewer pools are randomized, the more likely generation is to fail, especially in small multiworlds. Soul Orbs matter most here. See the template yaml for how each pool is handled.
 - **Trap Chance, Trap Type Weights**
     - The chance (default 15%) for each filler item to become a trap, and how likely each kind of trap is: Rotation, Player Invisibility, Enemy Invisibility, Knockback and Frog King Title. Set Trap Chance to 0 for no traps.
-    - The Frog King Title Trap plays the Frog King's boss intro title, with its sound and screen shake, and goes away by itself once it has finished.
+    - The Frog King Title Trap plays the Frog King's boss intro title, with its sound and screen shake, and keeps it on screen for 45 seconds before it goes away by itself.
+- **Randomize Pot Puzzle** (off by default)
+    - The Garden of Love chessboard wants five other pots, in another order. The Old Photograph shows them: open it in the inventory and look at the back, where the diagram is redrawn with the new I to V. The Old Photograph becomes a progression item, and the Rusty Garden Trowel, the two hidden pots and the Green Tablet door need it in logic.
 - The Giant Soul of the Frog King has its full title as its name on the server. Use the item group `Giant Soul of the Frog King` to hint it, for example `!hint Giant Soul of the Frog King`.
 
 ### Shop and Planting
@@ -225,11 +239,12 @@ These are set in your yaml before generating. The template yaml describes each o
     - Logic expects the bow (or Fire, where lighting something does the job) for:
         - Ceramic Manor without Fire: the After Spinny Pot Room Key, After Torch Puzzle Crow, After Dining Room Pot, Imp Loft Soul Orb, Pot and Crow, Under Dining Room Key and Library Key (arrows shot through burning fires), the Bedroom Crow and Pot (Hookshot, Bomb, Fire or the bow), and the Bookshelf Shortcut Lever, Library Crow and Library Pot (Fire, the bow or the Bookshelf Shortcut Lever)
         - the Estate of the Urn Witch: going on from the exit to the Crypt (the entrance lamps), the Garden of Joy Lever and Life Seed unless you have the Garden of Joy lever, and the Garden of Joy Pot unless you have the Bomb or that lever
-        - the Garden of Love hidden pots, the Rusty Garden Trowel and the Green Tablet (bow only: the pot puzzle)
+        - the Garden of Love hidden pots, the Rusty Garden Trowel and the Green Tablet (the pot puzzle: the bow, the Rogue Daggers or the Hookshot)
         - the way from the Grove of Spirits door to the rest of the Grove (any spell works there: the bow, Fire, Bomb or Hookshot)
         - going on from the Flooded Fortress entrance (from the Mushroom Dungeon side) to the Frog King Statue and beyond, which is open from the Flooded Fortress door
         - the Flooded Fortress Statue Life Seed, East After Statue Life Seed, Statue Lever, Drop Soul Orb, Watchtower Lower Lever, and everything in the watchtower behind the Watchtower Lower Lever (Watchtower Life Seed, Bomb Soul Orb, Watchtower Upper Lever, Hidden Sewer Soul Orb) (bow only)
-        - beating the Frog King (bow only), the Flooded Fortress bow secret shrine, the Camp of the Free Crows Ice Skating Vitality Shard Shrine and the Castle Lockstone Hookshot Puzzle and Upper Puzzle Levers (their switches need the bow, Fire or Bomb, besides the Hookshot)
+        - the Flooded Fortress bridge area: the Breakable Bridges Pot, Bridge Lever, Bridge Pot, Bridge Life Seed, North West Lever and Exit Pot (bow only)
+        - beating the Frog King (bow only), the Flooded Fortress bow secret shrine, the Furnace Observation Rooms Cart Puzzle Vitality Shard Shrine (Fire, Bomb or the bow to hit the cart over), the Camp of the Free Crows Ice Skating Vitality Shard Shrine and the Castle Lockstone Hookshot Puzzle and Upper Puzzle Levers (their switches need the bow, Fire or Bomb, besides the Hookshot)
         - the Offscreen Targeting Tricks
     - With Start With Bow off, the Reaper's Bow is one of the items Early Important Item can pick.
 - **Soul Multiplier**
