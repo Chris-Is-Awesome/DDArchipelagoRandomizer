@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Playables;
+using UnityEngine.SceneManagement;
 
 namespace DDoor.ArchipelagoRandomizer;
 
@@ -52,8 +53,8 @@ internal static class CutsceneSkips
 	[
 		// The crow taking the Demonic Forest Spirit's soul: 100 souls and the way out (tutdoor)
 		new(new("lvl_Tutorial", "CUTSCENE_Steal"), 100, [], ["ACtivate"]),
-		// The Grave Digger after the Frog King: 500 souls, the Giant Soul, the end platform's sceptre
-		new(new("boss_Frog", "GD_CUTSCENE_2"), 500, ["soul_frog"], ["_SceneMover/R_Cathedral_DOWN/_CONTENTS/EndPlatform/FrogSeptre"]),
+		// (Not the Frog King: his arena only gets its way out when the scene loads with him dead, so his Grave
+		// Digger scene plays in full)
 		// The Grave Digger after the Urn Witch: 300 souls, the Giant Soul, the bridge out of the arena
 		new(new("boss_Grandma", "GD_CUTSCENE"), 300, ["soul_gran"], ["R_GrandmaBoss (1)/_CONTENTS/_CUTSCENES/GD_CUTSCENE/RaiseBridge"]),
 		// The Grave Digger after Betty: 700 souls, the Giant Soul, the bard's after-Betty key
@@ -217,6 +218,10 @@ internal static class CutsceneSkips
 		return false;
 	}
 
+	// Signals in the last moments of a timeline (the eulogy's scene load to the Lost Cemetery) can be jumped over at
+	// full speed when the timeline ends, so the end plays at normal speed
+	private const double NormalSpeedForLast = 2.5;
+
 	private static void FastForward(Cutscene cutscene)
 	{
 		PlayableDirector director = cutscene.timeline;
@@ -224,7 +229,158 @@ internal static class CutsceneSkips
 		{
 			return;
 		}
-		director.playableGraph.GetRootPlayable(0).SetSpeed(Speed);
+		double speed = director.duration - director.time <= NormalSpeedForLast ? 1 : Speed;
+		director.playableGraph.GetRootPlayable(0).SetSpeed(speed);
+	}
+
+	private static readonly HashSet<Cutscene> watched = [];
+
+	/// <summary>Slows the timeline down for its end, and makes sure the Lord of Doors' eulogy leaves its scene</summary>
+	private static IEnumerator WatchFastForward(Cutscene cutscene)
+	{
+		if (!watched.Add(cutscene))
+		{
+			yield break;
+		}
+		string scene = cutscene.gameObject.scene.name;
+		bool eulogy = LordOfDoorsEulogy.Matches(cutscene);
+		float stoppedSince = -1f;
+		double lastTime = -1;
+		float lastProgress = Time.realtimeSinceStartup;
+		bool loggedStuck = false;
+		while (cutscene != null && SceneManager.GetActiveScene().name == scene)
+		{
+			PlayableDirector director = cutscene.timeline;
+			// Over: the timeline's graph is gone (it stopped at its end) or it holds on its last frame. Paused for
+			// dialogue doesn't count.
+			bool ended = director == null || !director.playableGraph.IsValid() || director.time >= director.duration - 0.05;
+			// Or, for the eulogy, stuck halfway: no progress for 25 seconds (dialogue is pressed through well before)
+			if (!ended && eulogy)
+			{
+				if (director.time != lastTime)
+				{
+					lastTime = director.time;
+					lastProgress = Time.realtimeSinceStartup;
+				}
+				else if (Time.realtimeSinceStartup - lastProgress > 25f)
+				{
+					if (!loggedStuck)
+					{
+						Logger.Log($"After the Lord of Doors: the eulogy is stuck at {director.time:0.0}s of {director.duration:0.0}s");
+						loggedStuck = true;
+					}
+					ended = true;
+				}
+			}
+			if (!ended)
+			{
+				stoppedSince = -1f;
+				if (skipping.Contains(cutscene) && director.duration - director.time <= NormalSpeedForLast)
+				{
+					FastForward(cutscene);
+				}
+			}
+			else if (!eulogy)
+			{
+				break;
+			}
+			else if (stoppedSince < 0f)
+			{
+				stoppedSince = Time.realtimeSinceStartup;
+			}
+			else if (Time.realtimeSinceStartup - stoppedSince > 4f)
+			{
+				if (!leftEulogy)
+				{
+					// The eulogy is over but nothing took the player to the Lost Cemetery
+					Logger.Log("After the Lord of Doors: the eulogy ended without leaving, going to the Lost Cemetery door");
+					LeaveEulogy(cutscene);
+				}
+				break;
+			}
+			yield return null;
+		}
+		watched.Remove(cutscene);
+	}
+
+	private static bool leftEulogy;
+	internal const string LordOfDoorsDeadKey = "c_loddead";
+
+	private static bool eulogyCutPending;
+
+	private static IEnumerator LeaveEulogyNextFrame(Cutscene cutscene)
+	{
+		yield return null;
+		eulogyCutPending = false;
+		if (!leftEulogy)
+		{
+			LeaveEulogy(cutscene);
+		}
+	}
+
+	/// <summary>
+	/// Skipping the Lord of Doors' ending without him finishing the goal: the crows' cutscene and the credits in the
+	/// Lost Cemetery count as watched. Set before the cemetery loads, or its door to the Hall of Doors stays shut
+	/// for the cutscene that won't play.
+	/// </summary>
+	internal static void MarkCreditsWatched(GameSave save)
+	{
+		if (save != null && !save.IsKeyUnlocked(CreditsDoneKey))
+		{
+			Logger.Log("Skip Cutscenes: the crows' cutscene and the credits after the Lord of Doors count as watched");
+			save.SetKeyState(CreditsDoneKey, true, true);
+		}
+	}
+
+	internal const string CreditsDoneKey = "credits_done";
+
+	internal static bool SkipsLordOfDoorsEnding()
+	{
+		GoalModifications goals = GoalModifications.Instance;
+		return SkipCutscenesOn && (goals == null || !goals.EndingFinishesGoal(GoalModifications.Ending.LordOfDoors));
+	}
+
+	private static void LeaveEulogy(Cutscene cutscene)
+	{
+		try
+		{
+			leftEulogy = true;
+			skipping.Remove(cutscene);
+			if (Cutscene.locker == cutscene)
+			{
+				Cutscene.locker = null;
+			}
+			// The cutscene locked prompts (doors, talking, pickups); it isn't the locker any more, so its own
+			// clean-up won't unlock them
+			Cutscene.cutsceneInputLocked = false;
+			Time.timeScale = 1f;
+			GameSave save = GameSave.GetSaveData();
+			// What the rest of the eulogy would have set: the Hall of Doors after the Lord of Doors (with the Rusty
+			// Belltower Key) goes by it
+			save.SetKeyState(LordOfDoorsDeadKey, true, true);
+			if (SkipsLordOfDoorsEnding())
+			{
+				MarkCreditsWatched(save);
+			}
+			DoorTrigger.currentTargetDoor = GraveyardDoor;
+			LevelSpawn.currentSpawnID = GraveyardDoor;
+			save.SetSpawnPoint(GraveyardScene, GraveyardDoor);
+			GameSceneManager.LoadScene(GraveyardScene, true);
+			UI_Control.ShowUI();
+			if (PlayerGlobal.instance != null)
+			{
+				PlayerGlobal.instance.ShowMesh(true);
+				PlayerGlobal.instance.UnPauseInput_Cutscene();
+			}
+			if (UIMenuPauseController.instance)
+			{
+				UIMenuPauseController.instance.SetCanPause(true);
+			}
+		}
+		catch (System.Exception e)
+		{
+			Logger.LogError($"Could not leave the Lord of Doors' eulogy: {e}");
+		}
 	}
 
 	[HarmonyPostfix, HarmonyPatch(typeof(Cutscene), nameof(Cutscene.Trigger))]
@@ -246,8 +402,34 @@ internal static class CutsceneSkips
 			{
 				return;
 			}
+			if (TrueEndingStart.Matches(__instance))
+			{
+				Logger.Log("Skip Cutscenes: cutting the True Ending, back to the Camp of the Free Crows door");
+				leftTrueEnding = false;
+				Plugin.StartRoutine(CutTrueEnding(__instance));
+				return;
+			}
+			if (Any(LordOfDoorsCutscenes, __instance))
+			{
+				// His death and the eulogy (the Grave Digger's speech) are cut, like the True Ending (the eulogy also
+				// gets stuck when sped up): straight to the Lost Cemetery door, with what they and the credits would
+				// have set. His death cutscene triggers twice; one cut is enough.
+				if (!eulogyCutPending)
+				{
+					eulogyCutPending = true;
+					leftEulogy = false;
+					Logger.Log($"Skip Cutscenes: cutting the Lord of Doors' ending ({__instance.name}), going to the Lost Cemetery door");
+					Plugin.StartRoutine(LeaveEulogyNextFrame(__instance));
+				}
+				return;
+			}
 			skipping.Add(__instance);
 			FastForward(__instance);
+			if (LordOfDoorsEulogy.Matches(__instance))
+			{
+				leftEulogy = false;
+			}
+			Plugin.StartRoutine(WatchFastForward(__instance));
 			Logger.Log($"Skip Cutscenes: fast-forwarding {__instance.gameObject.scene.name}/{__instance.name}");
 		}
 		catch (System.Exception e)
@@ -281,10 +463,20 @@ internal static class CutsceneSkips
 	[HarmonyPostfix, HarmonyPatch(typeof(NPCCharacter), nameof(NPCCharacter.Trigger))]
 	private static void SkipDialogue(NPCCharacter __instance)
 	{
-		Cutscene cutscene = __instance.cutscene != null ? __instance.cutscene : Cutscene.locker;
+		// The dialogue's own cutscene, or the one playing (the eulogy's speech belongs to another cutscene object)
+		Cutscene cutscene = __instance.cutscene;
+		if (cutscene == null || (!cut.Contains(cutscene) && !skipping.Contains(cutscene)))
+		{
+			cutscene = Cutscene.locker;
+		}
 		if (cutscene == null)
 		{
+			Logger.Log($"Skip Cutscenes: dialogue {__instance.name} outside a cutscene");
 			return;
+		}
+		if (skipping.Contains(cutscene))
+		{
+			Logger.Log($"Skip Cutscenes: pressing through dialogue {__instance.name} in {cutscene.name}");
 		}
 		if (cut.Contains(cutscene))
 		{
@@ -344,6 +536,7 @@ internal static class CutsceneSkips
 			{
 				return;
 			}
+			leftEulogy = true;
 			GameSave save = GameSave.GetSaveData();
 			bool trueEndingDone = save.IsKeyUnlocked("truth_expo") || save.IsKeyUnlocked("truth_done");
 			GoalModifications goals = GoalModifications.Instance;
@@ -354,6 +547,10 @@ internal static class CutsceneSkips
 				return;
 			}
 			Logger.Log($"After the Lord of Doors: arriving at the Lost Cemetery door ({(trueEndingDone ? "True Ending already done" : "not the final goal")})");
+			if (skipCredits)
+			{
+				MarkCreditsWatched(save);
+			}
 			DoorTrigger.currentTargetDoor = GraveyardDoor;
 			LevelSpawn.currentSpawnID = GraveyardDoor;
 			save.SetSpawnPoint(GraveyardScene, GraveyardDoor);
@@ -390,11 +587,62 @@ internal static class CutsceneSkips
 				return true;
 			}
 			Logger.Log($"True Ending ({scene}/{__instance.name}) doesn't finish the goal: going back to the Camp of the Free Crows instead of the title screen");
+			GoBackToCamp(__instance);
+			return false;
+		}
+		catch (System.Exception e)
+		{
+			Logger.LogError($"Could not stay in the game after the True Ending: {e}");
+			return true;
+		}
+	}
+
+	// What the True Ending's cutscenes set along the way (the exposition, its achievement, and the crow in the Lost
+	// Cemetery afterwards)
+	private static readonly string[] TrueEndingKeys = ["truth_expo", "ach_truth", "truth_done"];
+	private static readonly CutsceneId TrueEndingStart = new("lvlConnect_Fortress_Mountaintops", "TRUTH");
+	private static bool leftTrueEnding;
+
+	/// <summary>
+	/// The True Ending sped up is a lot of flashing, so when it doesn't finish the goal it is cut: its story keys are
+	/// set and the Camp of the Free Crows loads again, at its door
+	/// </summary>
+	private static IEnumerator CutTrueEnding(Cutscene cutscene)
+	{
+		yield return null;
+		if (leftTrueEnding)
+		{
+			yield break;
+		}
+		leftTrueEnding = true;
+		try
+		{
+			GameSave save = GameSave.GetSaveData();
+			foreach (string key in TrueEndingKeys)
+			{
+				save.SetKeyState(key, true, true);
+			}
+			// Both endings count and the Lord of Doors is still to come: his ending keeps these keys back until then
+			GoalModifications.HoldTruthKeys();
+			GoBackToCamp(cutscene);
+		}
+		catch (System.Exception e)
+		{
+			Logger.LogError($"Could not cut the True Ending: {e}");
+		}
+	}
+
+	private static void GoBackToCamp(Cutscene __instance)
+	{
+		{
 			skipping.Remove(__instance);
 			if (Cutscene.locker == __instance)
 			{
 				Cutscene.locker = null;
 			}
+			// The cutscene locked prompts (doors, talking, pickups); it isn't the locker any more, so its own
+			// clean-up won't unlock them
+			Cutscene.cutsceneInputLocked = false;
 			Time.timeScale = 1f;
 			GameSave save = GameSave.GetSaveData();
 			DoorTrigger.currentTargetDoor = CampDoor;
@@ -416,12 +664,6 @@ internal static class CutsceneSkips
 			{
 				UIMenuPauseController.instance.SetCanPause(true);
 			}
-			return false;
-		}
-		catch (System.Exception e)
-		{
-			Logger.LogError($"Could not stay in the game after the True Ending: {e}");
-			return true;
 		}
 	}
 

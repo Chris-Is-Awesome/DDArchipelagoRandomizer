@@ -114,6 +114,15 @@ public static class CutsceneFlags
                     Logger.Log("Skipping the Death's Door opening cutscene");
                     SetKeyInLoadedScene(scene, "door_open_cutscene");
                 }
+                // The crows' cutscene and the credits after the Lord of Doors, when beating him doesn't finish the
+                // goal: marked as watched, so the cemetery is simply in its after-credits state
+                GoalModifications goals = GoalModifications.Instance;
+                if (save.IsKeyUnlocked("c_loddead") && !save.IsKeyUnlocked("credits_done")
+                    && (goals == null || !goals.EndingFinishesGoal(GoalModifications.Ending.LordOfDoors)))
+                {
+                    Logger.Log("Skipping the crows' cutscene and the credits after the Lord of Doors");
+                    SetKeyInLoadedScene(scene, "credits_done");
+                }
                 // Death's talk at the door after the Grey Crow fight
                 if (save.IsKeyUnlocked("c_oldcrowdead") && !save.IsKeyUnlocked("death_post_dd_cutscene"))
                 {
