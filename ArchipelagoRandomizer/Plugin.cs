@@ -70,8 +70,29 @@ public class Plugin : BaseUnityPlugin
 
 	private void Update()
 	{
-		UIManager.ShowPendingNotifications();
-		OnUpdate?.Invoke();
+		try
+		{
+			UIManager.ShowPendingNotifications();
+		}
+		catch (System.Exception e)
+		{
+			Logger.LogError($"Showing notifications failed: {e.Message}");
+		}
+		// Each on its own, so one failing doesn't stop the others (the F8 input rescue among them)
+		if (OnUpdate != null)
+		{
+			foreach (System.Delegate handler in OnUpdate.GetInvocationList())
+			{
+				try
+				{
+					((UnityAction)handler)();
+				}
+				catch (System.Exception e)
+				{
+					Logger.LogError($"Update of {handler.Method.DeclaringType?.Name} failed: {e.Message}");
+				}
+			}
+		}
 	}
 
 	private static void DisableItemChangerShortcutDoorTriggerOverride()

@@ -26,7 +26,25 @@ internal static class SpawnFixes
 				return;
 			}
 			GameSave save = GameSave.GetSaveData();
-			if (save == null || save.spawnScene != GraveyardScene || save.spawnId != AfterGreyCrowSpawn)
+			if (save == null)
+			{
+				return;
+			}
+			// 0.5.6/0.5.7: the skipped Lord of Doors eulogy could end before it set the Lord of Doors as dead, which
+			// left the Hall of Doors as before the fight (no Rusty Belltower Key)
+			if (GoalModifications.IsReached(GoalModifications.Ending.LordOfDoors) && !save.IsKeyUnlocked(CutsceneSkips.LordOfDoorsDeadKey))
+			{
+				Logger.Log("The Lord of Doors was beaten but the save doesn't know it: setting c_loddead");
+				save.SetKeyState(CutsceneSkips.LordOfDoorsDeadKey, true, true);
+			}
+			// Lord of Doors beaten, his ending skipped (it doesn't finish the goal) but the credits not marked yet: the
+			// Lost Cemetery would hold its door shut for them
+			if (save.IsKeyUnlocked(CutsceneSkips.LordOfDoorsDeadKey) && !save.IsKeyUnlocked(CutsceneSkips.CreditsDoneKey)
+				&& CutsceneSkips.SkipsLordOfDoorsEnding())
+			{
+				CutsceneSkips.MarkCreditsWatched(save);
+			}
+			if (save.spawnScene != GraveyardScene || save.spawnId != AfterGreyCrowSpawn)
 			{
 				return;
 			}

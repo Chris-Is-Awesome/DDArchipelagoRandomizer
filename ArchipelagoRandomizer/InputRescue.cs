@@ -31,6 +31,10 @@ internal static class InputRescue
 			PlayerGlobal player = PlayerGlobal.instance;
 			if (player == null || Archipelago.Instance == null || !Archipelago.Instance.IsConnected())
 			{
+				if (Input.GetKeyDown(KeyCode.F8))
+				{
+					Logger.Log($"Input rescue: F8 pressed but nothing to rescue (player {(player != null ? "present" : "missing")}, connected {Archipelago.Instance?.IsConnected() ?? false})");
+				}
 				return;
 			}
 			WatchForStuckInput(player);
@@ -84,7 +88,8 @@ internal static class InputRescue
 	private static void WatchForStuckInput(PlayerGlobal player)
 	{
 		bool paused = player.InputPaused() || player.IsInputPausedCutscene() || player.IsInputPausedTalk();
-		if (!paused || Cutscene.locker != null)
+		// The credits hold the controls on purpose
+		if (!paused || Cutscene.locker != null || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "_CREDITS")
 		{
 			pausedSince = -1;
 			loggedThisPause = false;
