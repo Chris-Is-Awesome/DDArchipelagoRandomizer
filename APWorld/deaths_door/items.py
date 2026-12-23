@@ -1,4 +1,5 @@
 from enum import Enum
+import pkgutil
 
 from typing import NamedTuple
 from BaseClasses import ItemClassification
@@ -1327,5 +1328,34 @@ for group in ItemGroup:
     group_name = group.value + "s" if group == ItemGroup.LIFE_SEED else group.value
     item_name_groups[group_name] = items_for_group(group)
 
+# Versions of the Frog King's Giant Soul (fk.txt, when the apworld has one). The first keeps item id 1201; the others
+# are 1211 onwards, by their place in the file. Logic only ever asks for the first name: collecting any version counts
+# as it (DeathsDoorWorld.collect), and the mod gives ids 1211 to 1299 as the Frog King's Giant Soul.
+def read_frog_king_title_endings() -> list[str]:
+    try:
+        text = pkgutil.get_data(__package__, "fk.txt").decode("utf-8-sig")
+    except (OSError, TypeError):
+        text = ""
+    endings = [line.strip() for line in text.splitlines()]
+    endings = [line for line in endings if line and not line.startswith("#")] or ["okay hit the word count"]
+    problems = [f"'{e}' is longer than 300 characters" for e in endings if len(e) > 300]
+    problems += [f"'{e}' is in the list twice" for e in set(endings) if endings.count(e) > 1]
+    if endings[0] != "okay hit the word count":
+        problems.append("the first line has to stay 'okay hit the word count'")
+    if len(endings) > 89:
+        problems.append(f"{len(endings)} lines is more than the 89 there are item ids for")
+    if problems:
+        raise Exception("Death's Door: fk.txt: " + "; ".join(problems))
+    return endings
+
+
+FROG_KING_TITLE_ENDINGS: list[str] = read_frog_king_title_endings()
+FROG_KING_TITLE_START: str = DeathsDoorItemName.GIANT_SOUL_OF_THE_FROG_KING.value.removesuffix(FROG_KING_TITLE_ENDINGS[0])
+FROG_KING_SOUL_IDS: dict[str, int] = {
+    FROG_KING_TITLE_START + ending: 1201 if i == 0 else 1210 + i
+    for i, ending in enumerate(FROG_KING_TITLE_ENDINGS)
+}
+item_name_groups[ItemGroup.GIANT_SOUL.value] |= set(FROG_KING_SOUL_IDS)
+
 # The Frog King's Giant Soul has his full title as its name; this group makes it easy to hint
-item_name_groups["Giant Soul of the Frog King"] = {DeathsDoorItemName.GIANT_SOUL_OF_THE_FROG_KING.value}
+item_name_groups["Giant Soul of the Frog King"] = set(FROG_KING_SOUL_IDS)

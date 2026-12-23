@@ -103,7 +103,7 @@ internal class UIManager
 
 	private void AddBorderlessToggle()
 	{
-		OptionsToggle optionsToggle = new(itemText: "STAY VISIBLE WHEN UNFOCUSED", gameObjectName: "ARCHIPELAGO_UI_ToggleStayVisible", id: "ToggleStayVisible", relevantScenes: [IngameUIManager.RelevantScene.TitleScreen, IngameUIManager.RelevantScene.InGame], toggleAction: Archipelago.Instance.ToggleStayVisibleUnfocused, toggleValueInitializer: Archipelago.Instance.InitializeStayVisibleUnfocused, contextText: "BUTTON:CONFIRM On: the game stays on screen when you click another window (after a restart) BUTTON:BACK Back");
+		OptionsToggle optionsToggle = new(itemText: "BORDERLESS FULLSCREEN", gameObjectName: "ARCHIPELAGO_UI_ToggleStayVisible", id: "ToggleStayVisible", relevantScenes: [IngameUIManager.RelevantScene.TitleScreen, IngameUIManager.RelevantScene.InGame], toggleAction: Archipelago.Instance.ToggleStayVisibleUnfocused, toggleValueInitializer: Archipelago.Instance.InitializeStayVisibleUnfocused, contextText: "BUTTON:CONFIRM On: fullscreen without a border that stays on screen when you click another window (after a restart) BUTTON:BACK Back");
 		IngameUIManager.AddOptionsMenuItem(optionsToggle);
 	}
 

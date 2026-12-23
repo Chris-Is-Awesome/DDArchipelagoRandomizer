@@ -38,6 +38,9 @@ public static class Items
         {
             try
             {
+                // Other versions of the Frog King's Giant Soul (ids 1211 onwards)
+                if (itemInfo.ItemId >= 1211 && itemInfo.ItemId <= 1299)
+                    return "Giant Soul of The Frog King";
                 return itemData.First(entry => entry.apItemId == itemInfo.ItemId).itemChangerName;
             }
             catch (InvalidOperationException)

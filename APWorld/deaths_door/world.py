@@ -21,6 +21,7 @@ from .items import (
     item_name_to_id,
     item_table,
     item_name_groups,
+    FROG_KING_SOUL_IDS,
     ItemGroup as IG,
     DeathsDoorItemName as I,
 )
@@ -94,7 +95,7 @@ from .json_generator import (
     generate_scene_transition_json,
 )
 
-deathsdoor_version = "0.5.7"
+deathsdoor_version = "0.5.8"
 
 # Below this many randomized locations, an unrandomized Soul Orb pool is randomized anyway (see generate_early)
 MIN_LOCATIONS_WITHOUT_SOUL_ORBS = 70
@@ -138,7 +139,7 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
     topology_present = True  # show path to required location checks in spoiler
     origin_region_name = R.HALL_OF_DOORS_LOBBY
 
-    item_name_to_id = {**item_name_to_id, **SHOP_ITEM_IDS}
+    item_name_to_id = {**item_name_to_id, **FROG_KING_SOUL_IDS, **SHOP_ITEM_IDS}
     location_name_to_id = {**location_name_to_id, **SHOP_LOCATION_IDS, **PLANTING_LOCATION_IDS}
     item_name_groups = {**item_name_groups, "Stat Upgrades": set(SHOP_ITEM_IDS)}
     location_name_groups = {
@@ -186,6 +187,12 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
         return bool(getattr(self.multiworld, "re_gen_passthrough", {}))
 
     def generate_early(self) -> None:
+        # Which version of the Frog King's Giant Soul this seed has (Universal Tracker takes the real seed's from slot data)
+        self.frog_king_soul_name: str = self.random.choice(list(FROG_KING_SOUL_IDS))
+        tracked = (getattr(self.multiworld, "re_gen_passthrough", {}) or {}).get(self.game, {})
+        if tracked.get("frog_king_soul") in FROG_KING_SOUL_IDS:
+            self.frog_king_soul_name = tracked["frog_king_soul"]
+
         # Add an important item to early or local_early if option is set
         early_important_item_candidates: list[I] = [
             I.CERAMIC_MANOR_DOOR,
@@ -604,6 +611,9 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
         if name in SHOP_ITEM_IDS:
             return DeathsDoorItem(name, ItemClassification.useful, SHOP_ITEM_IDS[name], self.player)
 
+        if name in FROG_KING_SOUL_IDS:
+            return DeathsDoorItem(name, ItemClassification.progression_skip_balancing, FROG_KING_SOUL_IDS[name], self.player)
+
         # otherwise, look up the item data
         item_data = next(data for data in item_table if data.name.value == name)
         if useful:
@@ -625,6 +635,22 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
             return DeathsDoorItem(
                 name, item_data.classification, self.item_name_to_id[name], self.player
             )
+
+    def collect(self, state: CollectionState, item: Item) -> bool:
+        changed = super().collect(state, item)
+        if changed and item.name in FROG_KING_SOUL_IDS and item.name != I.GIANT_SOUL_OF_THE_FROG_KING.value:
+            # Every version of the Frog King's Giant Soul counts as it to the logic
+            state.prog_items[self.player][I.GIANT_SOUL_OF_THE_FROG_KING.value] += 1
+        return changed
+
+    def remove(self, state: CollectionState, item: Item) -> bool:
+        changed = super().remove(state, item)
+        if changed and item.name in FROG_KING_SOUL_IDS and item.name != I.GIANT_SOUL_OF_THE_FROG_KING.value:
+            soul = I.GIANT_SOUL_OF_THE_FROG_KING.value
+            state.prog_items[self.player][soul] -= 1
+            if state.prog_items[self.player][soul] < 1:
+                del state.prog_items[self.player][soul]
+        return changed
 
     def create_event(self, name: str) -> DeathsDoorItem:
         # for creating event versions of items for non-randomized pools
@@ -718,6 +744,8 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
             deathsdoor_items.append(self.create_item(I.VITALITY_SHARD.value))
 
         for item, quantity in items_to_create.items():
+            if item == I.GIANT_SOUL_OF_THE_FROG_KING.value:
+                item = self.frog_king_soul_name  # this seed's version
             for _ in range(quantity):
                 deathsdoor_items.append(self.create_item(item))
 
@@ -930,6 +958,8 @@ class DeathsDoorWorld(CachedRuleBuilderWorld, World):
         slot_data["goal_requires_all"] = self.goal_requires_all
         slot_data["goal_required_count"] = self.goal_required_count
         slot_data["collection_goals"] = self.collection_goal_slot_data()
+        # Which version of the Frog King's Giant Soul this seed has
+        slot_data["frog_king_soul"] = self.frog_king_soul_name
         slot_data["APWorldVersion"] = deathsdoor_version
         return slot_data
 

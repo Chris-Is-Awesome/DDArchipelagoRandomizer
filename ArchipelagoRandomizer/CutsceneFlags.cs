@@ -54,6 +54,52 @@ public static class CutsceneFlags
         GetGameSave().SetKeyState(cutsceneKey, state, true);
     }
 
+    private const string FrogIntroPath = "_SceneMover/Room_Swamp/_CONTENTS/PolishedLevel/Section1/CUTSCENE_INTRO/CUTSCENE_FrogIntro";
+
+    /// <summary>
+    /// The Frog King's intro at the Flooded Fortress entrance (when it hasn't played yet) has an invisible wall in
+    /// front of the fortress that goes away with the cutscene, and a trigger for it on the swamp side. Coming from
+    /// another side, the wall is in the way before the trigger. A copy of the trigger at the wall starts the
+    /// cutscene there too.
+    /// </summary>
+    internal static void FrogIntroTriggerAtWall(Scene scene, LoadSceneMode _)
+    {
+        if (scene.name != "lvl_Swamp")
+        {
+            return;
+        }
+        try
+        {
+            if (GetGameSave().IsKeyUnlocked("c_swamp_intro"))
+            {
+                return;
+            }
+            GameObject trigger = PathUtil.GetByPath(scene.name, $"{FrogIntroPath}/_Trigger");
+            GameObject wall = PathUtil.GetByPath(scene.name, $"{FrogIntroPath}/InvisWall/InvisWall");
+            BoxCollider wallCollider = wall != null ? wall.GetComponent<BoxCollider>() : null;
+            if (trigger == null || wallCollider == null)
+            {
+                Logger.LogError("Flooded Fortress: couldn't find the Frog King intro's trigger or wall");
+                return;
+            }
+            Bounds wallBounds = wallCollider.bounds;
+            GameObject copy = Object.Instantiate(trigger, trigger.transform.parent, true);
+            copy.name = "_Trigger (at wall)";
+            copy.transform.SetPositionAndRotation(wallBounds.center, Quaternion.identity);
+            Vector3 parentScale = copy.transform.parent != null ? copy.transform.parent.lossyScale : Vector3.one;
+            copy.transform.localScale = new Vector3(1f / parentScale.x, 1f / parentScale.y, 1f / parentScale.z);
+            BoxCollider box = copy.GetComponent<BoxCollider>();
+            box.center = Vector3.zero;
+            // Reaches a few steps out from the wall on both sides, so the player walks into it before the wall
+            box.size = wallBounds.size + new Vector3(6f, 4f, 6f);
+            Logger.Log($"Flooded Fortress: Frog King intro also starts at its wall ({wallBounds.center}, {box.size})");
+        }
+        catch (System.Exception e)
+        {
+            Logger.LogError($"Flooded Fortress: couldn't add the Frog King intro trigger at its wall: {e}");
+        }
+    }
+
     internal static void RemoveOfficeBlocker(Scene scene, LoadSceneMode _)
     {
         if (scene.name == hallOfDoorsScene)
@@ -161,6 +207,7 @@ public static class CutsceneFlags
                 }
                 SkipCutsceneSet(blockingCutscenes);
                 SceneManager.sceneLoaded += RemoveOfficeBlocker;
+                SceneManager.sceneLoaded += FrogIntroTriggerAtWall;
                 SceneManager.sceneLoaded += ActivateShopKeep;
                 if (Archipelago.Instance.apConfig.SkipCutscenes)
                 {

@@ -766,6 +766,79 @@
                         "name": "Hall of Doors - Bomb Exit Lever"
                     }
                 ]
+            },
+            {
+                "name": "Shop",
+                "map_locations": [
+                    {
+                        "map": "hall_of_doors",
+                        "x": 422.01,
+                        "y": 205.68,
+                        "size": 14
+                    }
+                ],
+                "sections": [
+                    {
+                        "name": "Shop - Strength Upgrade 1"
+                    },
+                    {
+                        "name": "Shop - Strength Upgrade 2"
+                    },
+                    {
+                        "name": "Shop - Strength Upgrade 3"
+                    },
+                    {
+                        "name": "Shop - Strength Upgrade 4"
+                    },
+                    {
+                        "name": "Shop - Strength Upgrade 5"
+                    },
+                    {
+                        "name": "Shop - Dexterity Upgrade 1"
+                    },
+                    {
+                        "name": "Shop - Dexterity Upgrade 2"
+                    },
+                    {
+                        "name": "Shop - Dexterity Upgrade 3"
+                    },
+                    {
+                        "name": "Shop - Dexterity Upgrade 4"
+                    },
+                    {
+                        "name": "Shop - Dexterity Upgrade 5"
+                    },
+                    {
+                        "name": "Shop - Haste Upgrade 1"
+                    },
+                    {
+                        "name": "Shop - Haste Upgrade 2"
+                    },
+                    {
+                        "name": "Shop - Haste Upgrade 3"
+                    },
+                    {
+                        "name": "Shop - Haste Upgrade 4"
+                    },
+                    {
+                        "name": "Shop - Haste Upgrade 5"
+                    },
+                    {
+                        "name": "Shop - Magic Upgrade 1"
+                    },
+                    {
+                        "name": "Shop - Magic Upgrade 2"
+                    },
+                    {
+                        "name": "Shop - Magic Upgrade 3"
+                    },
+                    {
+                        "name": "Shop - Magic Upgrade 4"
+                    },
+                    {
+                        "name": "Shop - Magic Upgrade 5"
+                    }
+                ]
             }
         ]
     },
