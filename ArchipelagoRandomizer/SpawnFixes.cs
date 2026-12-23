@@ -58,4 +58,49 @@ internal static class SpawnFixes
 			Logger.LogError($"Could not check the save's spawn point: {e}");
 		}
 	}
+
+	// ItemChanger blocks the game's spawn override points (so door checks keep working), letting only a couple through.
+	// The Lord of Doors' final fight needs one more: after the escape through the collapsing Hall of Doors, the
+	// game moves the respawn to the middle of the hall (one staircase from the vault). Blocked, a death in the
+	// fight put players back somewhere in the hall outside the way to the vault.
+	private static readonly string[] AllowedOverrides = ["hod_boss_temp"];
+
+	[HarmonyPostfix, HarmonyPatch(typeof(DoorOverrider), nameof(DoorOverrider.activate))]
+	private static void AllowLordOfDoorsRespawn(DoorOverrider __instance)
+	{
+		try
+		{
+			if (!Archipelago.Instance.IsConnected() || System.Array.IndexOf(AllowedOverrides, __instance.keyId) < 0)
+			{
+				return;
+			}
+			GameSave save = GameSave.GetSaveData();
+			string scene = GameSceneManager.GetCurrentSceneName();
+			if (save.spawnScene == scene && save.spawnId == __instance.keyId)
+			{
+				return;
+			}
+			Logger.Log($"Respawn point set to {scene}/{__instance.keyId} (the game's own, which ItemChanger holds back)");
+			save.SetSpawnPoint(scene, __instance.keyId);
+			GameSave.SaveGameState();
+		}
+		catch (System.Exception e)
+		{
+			Logger.LogError($"Could not set the Lord of Doors respawn point: {e}");
+		}
+	}
+
+	// Kept in the log for reports of odd respawns and of voiding out over and over
+	[HarmonyPrefix, HarmonyPatch(typeof(GameSceneManager), nameof(GameSceneManager.Respawn))]
+	private static void LogRespawn()
+	{
+		GameSave save = GameSave.GetSaveData();
+		Logger.Log($"Respawning in {GameSceneManager.GetCurrentSceneName()}: save spawn {save?.spawnScene}/{save?.spawnId}");
+	}
+
+	[HarmonyPrefix, HarmonyPatch(typeof(PlayerGlobal), nameof(PlayerGlobal.ResetToSafePosition))]
+	private static void LogVoidOut(PlayerGlobal __instance)
+	{
+		Logger.Log($"Back to safe ground in {GameSceneManager.GetCurrentSceneName()}: from {__instance.transform.position} to {__instance.GetSafePos()}");
+	}
 }

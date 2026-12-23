@@ -53,6 +53,7 @@ public class Plugin : BaseUnityPlugin
 			PauseTracker.Init();
 			GoalHud.Init();
 			InputRescue.Init();
+			OnUpdate += WindowMode.Update;
 			UIManager.Instance.AddOptionsMenuItems();
 			UIManager.Instance.CheckPluginVersion();
 			WindowMode.Apply();

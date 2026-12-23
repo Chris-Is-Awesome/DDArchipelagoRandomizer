@@ -97,6 +97,7 @@ internal class ArchipelagoRandomizerMod
 		SceneManager.sceneLoaded -= MapManager.Instance.UpdateMap;
 		SceneManager.sceneLoaded -= ItemRandomizer.Instance.TriggerGroveofSpiritsDoorCheck;
 		SceneManager.sceneLoaded -= CutsceneFlags.RemoveOfficeBlocker;
+		SceneManager.sceneLoaded -= CutsceneFlags.FrogIntroTriggerAtWall;
 		SceneManager.sceneLoaded -= CutsceneFlags.ActivateShopKeep;
 		SceneManager.sceneLoaded -= CutsceneFlags.SkipLateGameStoryCutscenes;
 		CutsceneFlags.skippedCutscenes = false;

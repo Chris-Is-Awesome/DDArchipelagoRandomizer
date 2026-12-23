@@ -471,7 +471,6 @@ internal static class CutsceneSkips
 		}
 		if (cutscene == null)
 		{
-			Logger.Log($"Skip Cutscenes: dialogue {__instance.name} outside a cutscene");
 			return;
 		}
 		if (skipping.Contains(cutscene))

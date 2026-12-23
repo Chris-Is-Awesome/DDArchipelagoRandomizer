@@ -90,7 +90,7 @@ Only the person generating the multiworld needs the apworld, but the [Universal 
   - To find your way with randomized entrances, type `/get_logical_path <place>` in Universal Tracker, for example `/get_logical_path Overgrown Ruins Door` or a location name. It lists the doors to take from the Hall of Doors, in order, and where each one leads, using only doors you have already been through.
 - Keep the Text Client (from the Archipelago Launcher) open next to the game to see what you send and receive in more detail.
 - In small multiworlds, leave `early_important_item` on `early` or change it to `local_early`. This makes generation less likely to fail.
-- The mod's Stay Visible When Unfocused option (on by default) keeps the game on screen when you click over to the Text Client or tracker.
+- The mod's Borderless Fullscreen option (on by default) keeps the game on screen when you click over to the Text Client or tracker.
 
 ### Troubleshooting
 - **You can't move or open the menu any more**: press **F8**, or hold both sticks (L3 + R3) for two seconds, to get control back. If it keeps happening, send the `LogOutput.log` from the game's `BepInEx` folder (copy it before restarting the game); it says what was holding the controls.
@@ -100,7 +100,7 @@ Only the person generating the multiworld needs the apworld, but the [Universal 
 - **"Connection timed out"**: check the address and port (the port changes whenever the room is restarted on archipelago.gg), that the room is still open, and that a firewall or antivirus isn't blocking the game.
 
 ## Mod Options
-These are set in the game's Options menu. All of them are off by default, except Stay Visible When Unfocused and Show Goal Progress. They are saved on your PC and stay as you left them for every save file and every future session, so check them before you start a new multiworld.
+These are set in the game's Options menu. All of them are off by default, except Borderless Fullscreen and Show Goal Progress. They are saved on your PC and stay as you left them for every save file and every future session, so check them before you start a new multiworld.
 
 * Skip Cutscenes (Title Screen Options Menu) &mdash; **recommended: on**
   * If Skip Cutscenes is on when a file is started, most skippable cutscenes are skipped. If it is off, only a few cutscenes that can block progress are skipped.
@@ -120,9 +120,9 @@ These are set in the game's Options menu. All of them are off by default, except
   * If Fast Items is on, you receive items as fast as the game allows and their notifications are queued. If it is off, the items themselves are queued.
 * Enemy Randomizer (Title Screen Options Menu)
   * If Enemy Randomizer is on, enemies are replaced by random other enemies.
-* Stay Visible When Unfocused (Title Screen and In-Game Options Menus) &mdash; **on by default**
-  * The game normally hides itself as soon as you click another window (for example the Text Client or tracker) until you click it again. With this on, it stays on screen behind the other window, or on its own monitor. The game still pauses its sound while it isn't focused, as normal.
-  * It works by switching on Unity's "visible in background" setting in `DeathsDoor_Data/globalgamemanagers`, which the game only reads when it starts, so a change takes effect from the next start. Turning the option off switches it back. If Steam verifies or updates the game files, the mod simply switches it on again (again from the next start). If your copy of the game has a different data file (for example another store's version), the mod leaves it alone and writes a line about it in the BepInEx log.
+* Borderless Fullscreen (Title Screen and In-Game Options Menus) &mdash; **on by default**
+  * Fullscreen runs as a borderless window, and the game stays on screen when you click another window (for example the Text Client or tracker), behind it or on its own monitor. Normally the game hides itself until you click it again. The game still pauses its sound while it isn't focused, as normal.
+  * Staying on screen needs Unity's "visible in background" setting in `DeathsDoor_Data/globalgamemanagers`, which the game only reads when it starts, so turning the option on or off takes effect from the next start. If the store verifies or updates the game files, the mod simply switches it on again (again from the next start). If your copy of the game has a settings file the mod doesn't recognise, it leaves the file alone and writes a line about it in the BepInEx log.
 * Show Goal Progress (Title Screen and In-Game Options Menus) &mdash; **on by default**
   * Shows your goal in the bottom right corner while you play: each goal of your seed, done or how far along it is. It's hidden while paused (the pause tracker has the full counts) and during cutscenes.
 * Fixed Random Enemies (Title Screen Options Menu)

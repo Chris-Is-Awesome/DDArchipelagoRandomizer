@@ -5,18 +5,18 @@ using UnityEngine;
 namespace DDoor.ArchipelagoRandomizer;
 
 /// <summary>
-/// Stay Visible When Unfocused (mod option, on by default). The game is built with Unity's "visible in background"
-/// setting off, so Unity hides the window whenever another window gets focus. That setting lives in
-/// DeathsDoor_Data/globalgamemanagers and is only read when the game starts, so the option switches that one byte and
-/// the change applies from the next start. A Steam "verify files" or game update puts the original file back; the
-/// mod simply applies it again. Builds where the bytes around the setting don't match are left alone.
+/// Borderless Fullscreen (mod option, on by default). Two parts:
+/// - Fullscreen runs as a borderless window instead of exclusive fullscreen (switched at runtime).
+/// - The game is built with Unity's "visible in background" setting off, so Unity hides even a borderless window
+///   whenever another window gets focus. That setting lives in DeathsDoor_Data/globalgamemanagers and is only read
+///   when the game starts, so the option switches that one byte and it applies from the next start. A "verify files"
+///   or game update puts the original file back; the mod simply applies it again.
+/// The byte is found by the bytes around it rather than a fixed position, so other stores' builds work too as long
+/// as those bytes are the same; if they aren't found exactly once, the file is left alone.
 /// </summary>
 internal static class WindowMode
 {
-	// Where PlayerSettings.visibleInBackground sits in the Steam build's globalgamemanagers (208188 bytes), with the
-	// bytes around it to make sure it's the same build
-	private const long FileSize = 208188;
-	private const int FlagOffset = 4494;
+	// The bytes around PlayerSettings.visibleInBackground (at 4494 in the Epic build's 208188-byte globalgamemanagers)
 	private static readonly byte[] Before = HexBytes("792e67616d6573000000010000000000");
 	private static readonly byte[] After = HexBytes("01010000000000000000000000000000");
 
@@ -41,28 +41,24 @@ internal static class WindowMode
 		try
 		{
 			string path = FilePath;
-			if (!File.Exists(path) || new FileInfo(path).Length != FileSize)
+			if (!File.Exists(path))
 			{
-				Logger.Log("Stay Visible When Unfocused: unknown game build, not changing anything");
 				return;
 			}
 			byte want = Wanted ? (byte)1 : (byte)0;
 			using FileStream file = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
-			byte[] window = new byte[Before.Length + 1 + After.Length];
-			file.Seek(FlagOffset - Before.Length, SeekOrigin.Begin);
-			if (file.Read(window, 0, window.Length) != window.Length)
+			byte[] all = new byte[file.Length];
+			if (file.Read(all, 0, all.Length) != all.Length)
 			{
 				return;
 			}
-			for (int i = 0; i < Before.Length; i++)
+			int flagOffset = FindFlag(all);
+			if (flagOffset < 0)
 			{
-				if (window[i] != Before[i]) { Logger.Log("Stay Visible When Unfocused: unknown game build, not changing anything"); return; }
+				Logger.Log($"Borderless Fullscreen: this game build's settings file ({all.Length} bytes) isn't one the mod knows, not changing it");
+				return;
 			}
-			for (int i = 0; i < After.Length; i++)
-			{
-				if (window[Before.Length + 1 + i] != After[i]) { Logger.Log("Stay Visible When Unfocused: unknown game build, not changing anything"); return; }
-			}
-			byte current = window[Before.Length];
+			byte current = all[flagOffset];
 			if (current != 0 && current != 1)
 			{
 				return;
@@ -72,9 +68,9 @@ internal static class WindowMode
 			{
 				return;
 			}
-			file.Seek(FlagOffset, SeekOrigin.Begin);
+			file.Seek(flagOffset, SeekOrigin.Begin);
 			file.WriteByte(want);
-			Logger.Log($"Stay Visible When Unfocused: visible in background set to {want == 1}, applies from the next start");
+			Logger.Log($"Borderless Fullscreen: visible in background set to {want == 1} (at {flagOffset} of {all.Length} bytes), applies from the next start");
 			if (announce)
 			{
 				UIManager.Instance.ShowNotification("Restart the game for this to take effect");
@@ -84,7 +80,7 @@ internal static class WindowMode
 		{
 			// The game may still have the file open: try again when it closes
 			pendingWrite = true;
-			Logger.Log($"Stay Visible When Unfocused: will try again when the game closes ({e.Message})");
+			Logger.Log($"Borderless Fullscreen: will try again when the game closes ({e.Message})");
 			if (announce)
 			{
 				UIManager.Instance.ShowNotification("This takes effect after restarting the game");
@@ -92,7 +88,68 @@ internal static class WindowMode
 		}
 		catch (Exception e)
 		{
-			Logger.LogError($"Stay Visible When Unfocused failed: {e.Message}");
+			Logger.LogError($"Borderless Fullscreen failed: {e.Message}");
+		}
+	}
+
+	/// <summary>Where the flag is: the one place with exactly these bytes around a 0 or 1, or -1</summary>
+	private static int FindFlag(byte[] all)
+	{
+		int found = -1;
+		int span = Before.Length + 1 + After.Length;
+		for (int i = 0; i + span <= all.Length; i++)
+		{
+			if (!Matches(all, i, Before))
+			{
+				continue;
+			}
+			int flag = i + Before.Length;
+			if (all[flag] > 1 || !Matches(all, flag + 1, After))
+			{
+				continue;
+			}
+			if (found >= 0)
+			{
+				// Not unique: don't guess
+				return -1;
+			}
+			found = flag;
+		}
+		return found;
+	}
+
+	private static bool Matches(byte[] all, int at, byte[] pattern)
+	{
+		for (int i = 0; i < pattern.Length; i++)
+		{
+			if (all[at + i] != pattern[i])
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static float nextCheck;
+	private static bool announcedSwitch;
+
+	/// <summary>Plugin.OnUpdate: fullscreen as a borderless window while the option is on</summary>
+	internal static void Update()
+	{
+		if (Time.unscaledTime < nextCheck)
+		{
+			return;
+		}
+		nextCheck = Time.unscaledTime + 1f;
+		if (!Wanted || !Screen.fullScreen || Screen.fullScreenMode != FullScreenMode.ExclusiveFullScreen)
+		{
+			return;
+		}
+		Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+		if (!announcedSwitch)
+		{
+			announcedSwitch = true;
+			Logger.Log("Borderless Fullscreen: switched exclusive fullscreen to a borderless window");
 		}
 	}
 
